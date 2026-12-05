@@ -1,0 +1,1179 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>うりねこダンスステージ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 夜の小さな劇場で踊る黒猫。やさしく、きらきら、ちょっと魔法。
+   IDEA: 金の魔法陣が描かれた舞台。スポットライトの下でうりねこが主役になる。
+   PICTURE: 画面いっぱいの3Dステージ（うりねこ・魔法陣・青い鬼火・光の輪）。
+   COLOUR and TYPE: 藍の夜 #0c0a24 / 金 #ffd36b / 鬼火の青 #7fb0ff。Zen Maru Gothic。
+   LAYOUT: 全面キャンバス。操作は四隅に小さく、縦長画面では下にまとめる。 */
+:root{color-scheme:dark;--bg:#0c0a24;--ink:#f6f1ff;--mute:#bdb4e0;--gold:#ffd36b;--blue:#7fb0ff;--pink:#ff9cc0;--panel:rgba(20,15,52,.66);--line:rgba(255,255,255,.16)}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.55 "Zen Maru Gothic",system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:pointer;outline:none}
+.pre .hud,.pre .prog{opacity:0}
+.hud{transition:opacity .6s;position:fixed;inset:0;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.brand h1{margin:0;font-size:20px;line-height:1.1;font-weight:900}
+.brand p{margin:5px 0 0;font-size:13px;color:var(--mute);white-space:nowrap}
+.btns{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;pointer-events:auto}
+.btn{appearance:none;border:1px solid var(--line);background:var(--panel);color:var(--ink);height:44px;min-width:44px;padding:0 14px;border-radius:22px;font-family:inherit;font-weight:700;font-size:14px;line-height:1;display:inline-flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:background .2s}
+.btn:hover{background:rgba(48,38,110,.8)}
+.btn svg{width:20px;height:20px;flex:none}
+.btn:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.btn.off{color:var(--mute)}
+.bottom{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:end;gap:12px}
+.nori{pointer-events:none;max-width:300px}
+.nori .lab{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin-bottom:6px}
+.nori .lab b{color:var(--ink);font-size:14px}
+.bar{height:10px;border-radius:6px;background:rgba(255,255,255,.12);overflow:hidden;border:1px solid var(--line)}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--blue),var(--pink),var(--gold));border-radius:6px;transition:width .15s}
+.nori.full .bar i{box-shadow:0 0 14px var(--gold)}
+.toast{justify-self:center;padding:10px 18px;border-radius:24px;background:var(--panel);border:1px solid var(--line);font-weight:900;font-size:17px;white-space:nowrap;opacity:0;transform:translateY(10px);transition:opacity .35s,transform .35s;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.toast.show{opacity:1;transform:none}
+.toast em{font-style:normal;font-size:12px;color:#1b1240;background:var(--gold);border-radius:10px;padding:2px 8px;margin-left:8px;vertical-align:2px}
+.toast.gold{border-color:var(--gold);box-shadow:0 0 24px rgba(255,211,107,.45)}
+.prog{position:fixed;left:0;right:0;bottom:0;height:3px;background:rgba(255,255,255,.08);pointer-events:none}
+.prog i{display:block;height:100%;width:0;background:var(--gold);opacity:.8}
+.side{justify-self:end;font-size:13px;color:var(--mute);text-align:right;pointer-events:none}
+.pop{position:fixed;pointer-events:none;font-weight:900;font-size:20px;transform:translate(-50%,-50%);animation:pop .8s ease-out forwards;text-shadow:0 2px 10px rgba(0,0,0,.5)}
+.pop.g{color:var(--gold)}.pop.o{color:var(--blue)}.pop.m{color:var(--mute);font-size:15px}
+@keyframes pop{0%{opacity:0;transform:translate(-50%,-30%) scale(.7)}20%{opacity:1;transform:translate(-50%,-60%) scale(1.1)}100%{opacity:0;transform:translate(-50%,-160%) scale(1)}}
+#flash{position:fixed;inset:0;pointer-events:none;background:radial-gradient(circle at 50% 55%,rgba(255,240,210,.9),rgba(160,140,255,.35) 60%,transparent);opacity:0}
+#flash.on{animation:fl .55s ease-out}
+@keyframes fl{0%{opacity:.75}100%{opacity:0}}
+.start{position:fixed;inset:0;display:flex;align-items:center;padding:24px max(5vw,20px);background:linear-gradient(90deg,rgba(9,7,28,.82),rgba(9,7,28,.35) 55%,transparent);transition:opacity .6s}
+.start.hide{opacity:0;pointer-events:none}
+.card{max-width:440px}
+.card .kick{margin:0 0 8px;color:var(--gold);font-weight:700;font-size:15px}
+.card h2{margin:0;font-size:clamp(34px,5vw,50px);line-height:1.05;font-weight:900;text-wrap:balance}
+.card p.lead{margin:16px 0 0;font-size:16px;color:#e4ddff}
+.card ul{margin:14px 0 0;padding:0;list-style:none;font-size:14px;color:var(--mute)}
+.card li{padding:3px 0 3px 18px;position:relative}
+.card li::before{content:"";position:absolute;left:2px;top:.75em;width:7px;height:7px;border-radius:50%;background:var(--blue)}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
+.go{height:52px;padding:0 24px;border-radius:26px;font-size:17px;font-weight:900;border:0;background:var(--gold);color:#1b1240;cursor:pointer;font-family:inherit;box-shadow:0 6px 28px rgba(255,211,107,.35)}
+.go:focus-visible,.ghost:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.ghost{height:52px;padding:0 20px;border-radius:26px;font-size:15px;font-weight:700;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink);cursor:pointer;font-family:inherit}
+.note{margin-top:14px;font-size:13px;color:var(--mute)}
+.book{position:fixed;top:0;right:0;bottom:0;width:min(380px,100%);background:rgba(14,10,40,.94);border-left:1px solid var(--line);padding:max(18px,env(safe-area-inset-top)) 20px 20px;transform:translateX(102%);transition:transform .35s;overflow-y:auto;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.book.open{transform:none}
+.book header{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.book h3{margin:0;font-size:22px;font-weight:900}
+.book .cnt{margin:6px 0 14px;color:var(--mute);font-size:14px}
+.book ol{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.book li{padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.03)}
+.book li b{display:block;font-size:15px}
+.book li span{font-size:13px;color:var(--mute)}
+.book li.on{border-color:rgba(255,211,107,.45);background:rgba(255,211,107,.07)}
+.book li.on b{color:var(--gold)}
+.book .stat{margin-top:16px;font-size:13px;color:var(--mute)}
+@media (max-width:640px){
+  .brand h1{font-size:17px}
+  .btn .lbl{display:none}
+  .btn{padding:0;width:44px}
+  .bottom{grid-template-columns:1fr;justify-items:stretch}
+  .toast{grid-row:1;font-size:15px}
+  .side{display:none}
+  .nori{max-width:none}
+  .start{align-items:flex-end;background:linear-gradient(0deg,rgba(9,7,28,.92),rgba(9,7,28,.55) 60%,transparent)}
+  .card p.lead{font-size:15px}
+}
+@media (prefers-reduced-motion:reduce){.toast,.start,.book{transition:none}#flash{display:none}}
+</style>
+</head>
+<body class="pre">
+<canvas id="c" tabindex="0" aria-label="うりねこが踊る3Dステージ。タップで手拍子、ドラッグでカメラを回せます"></canvas>
+<div id="flash"></div>
+<div class="hud" id="hud">
+  <div class="top">
+    <div class="brand"><h1>うりねこダンスステージ</h1><p id="loopLbl">ステージの準備中</p></div>
+    <div class="btns">
+      <button class="btn" id="bSound" type="button" aria-label="音を切る"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path id="sw1" d="M16.5 8.5a5 5 0 0 1 0 7"/><path id="sw2" d="M19 6a8.5 8.5 0 0 1 0 12"/></svg><span class="lbl" id="sLbl">音あり</span></button>
+      <button class="btn" id="bCam" type="button" aria-label="カメラの切り替え"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg><span class="lbl" id="cLbl">自動カメラ</span></button>
+      <button class="btn" id="bPause" type="button" aria-label="一時停止"><svg viewBox="0 0 24 24" fill="currentColor"><path id="pIco" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg><span class="lbl" id="pLbl">止める</span></button>
+      <button class="btn" id="bBook" type="button" aria-label="ダンス図鑑"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/></svg><span class="lbl">図鑑</span></button>
+    </div>
+  </div>
+  <div class="bottom">
+    <div class="nori" id="noriBox"><div class="lab"><span>ビートに合わせてタップで手拍子</span><b id="noriPct">ノリ 0%</b></div><div class="bar"><i id="nori"></i></div></div>
+    <div class="toast" id="toast"></div>
+    <div class="side" id="side">ドラッグでカメラ・スペースで手拍子</div>
+  </div>
+</div>
+<div class="prog"><i id="prog"></i></div>
+<aside class="book" id="book" aria-label="ダンス図鑑">
+  <header><h3>ダンス図鑑</h3><button class="btn" id="bClose" type="button" aria-label="図鑑を閉じる"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+  <p class="cnt" id="bookCnt"></p>
+  <ol id="bookList"></ol>
+  <p class="stat" id="bookStat"></p>
+</aside>
+<section class="start" id="start">
+  <div class="card">
+    <p class="kick">黒猫うりねこの、魔法のステージ</p>
+    <h2>うりねこ<br>ダンスステージ</h2>
+    <p class="lead" id="startMsg">静かなピアノの中で眠っていたうりねこが、ドロップで一気に跳ね起きて踊りだします。振り付けは毎回少しずつ変わって、ときどき、ひみつの踊りも。</p>
+    <ul>
+      <li>ビートに合わせてタップ（スペースキー）で手拍子</li>
+      <li>ノリを満タンにしてフィナーレを迎えると……？</li>
+      <li>ドラッグでカメラを回せます。1回は約75秒、自動でくり返します</li>
+    </ul>
+    <div class="row"><button class="go" id="go" type="button">はじめる（音が出ます）</button><button class="ghost" id="goMute" type="button">音なしで見る</button></div>
+    <p class="note" id="noteLbl"></p>
+  </div>
+</section>
+<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+if (!window.THREE) { $('#startMsg').textContent = '3Dの部品（three.js）を読み込めませんでした。通信状態を確かめて、ページを開き直してください。'; return; }
+const T = THREE;
+const PI = Math.PI, TAU = PI * 2, sin = Math.sin, cos = Math.cos, floor = Math.floor;
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v, mix = (a, b, t) => a + (b - a) * t;
+const ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const fr = x => x - floor(x);
+const bob = b => 0.5 + 0.5 * cos(TAU * b);
+const hit = (b, k = 5) => Math.exp(-k * fr(b));
+const pulse = (x, a, len) => (x > a && x < a + len) ? sin(PI * (x - a) / len) : 0;
+const rng = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('urineko-dance-' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('urineko-dance-' + k, JSON.stringify(v)); } catch (e) {} }
+};
+
+/* ===== 曲の骨組み（124BPM・38小節・約73.5秒） ===== */
+const BPM = 124, SPB = 60 / BPM, BAR = SPB * 4, BARS = 38, SONG = BARS * BAR, STEP = SPB / 4, STEPS = BARS * 16;
+const inDrop = bt => (bt >= 24 && bt < 88) || (bt >= 104 && bt < 136);
+function energy(bt) {
+  if (bt < 16) return 0.12; if (bt < 24) return 0.12 + 0.5 * ss(16, 24, bt);
+  if (bt < 88) return 1; if (bt < 96) return 0.38; if (bt < 104) return 0.38 + 0.4 * ss(96, 104, bt);
+  if (bt < 136) return 1.22; return mix(0.9, 0.12, ss(136, 147, bt));
+}
+
+/* ===== レンダラー ===== */
+const cv = $('#c');
+let R;
+try { R = new T.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' }); }
+catch (e) { $('#startMsg').textContent = 'この端末では3D表示（WebGL）が使えないようです。'; $('#go').disabled = true; $('#goMute').disabled = true; return; }
+R.setClearColor(0x0c0a24);
+const DPR = window.devicePixelRatio || 1;
+const QL = [{ pr: Math.min(DPR, 1.75), sh: 22 }, { pr: Math.min(DPR, 1.25), sh: 15 }, { pr: 1, sh: 10 }];
+let ql = 0;
+const scene = new T.Scene();
+const cam = new T.PerspectiveCamera(34, 1, 0.1, 300);
+function resize() { const w = innerWidth, h = innerHeight; R.setPixelRatio(QL[ql].pr); R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+
+scene.add(new T.HemisphereLight(0x8c7cff, 0x1e1436, 0.7));
+const keyL = new T.SpotLight(0xffe2b8, 1.5, 0, 0.55, 0.7, 1); keyL.position.set(0, 12, 5); keyL.target.position.set(0, 1.2, 0); scene.add(keyL, keyL.target);
+const wispL = [0, 1, 2].map(() => { const l = new T.PointLight(0x6f9bff, 1.1, 5, 2); scene.add(l); return l; });
+
+/* ===== 毛並みシェーダー（シェル方式） ===== */
+const FUR_VS = `
+attribute float aLayer;
+uniform float uLen; uniform vec3 uGrav; uniform vec3 uScl; uniform vec3 uFlow; uniform float uTime;
+varying float vL; varying vec3 vN; varying vec3 vWP; varying vec3 vObj; varying vec3 vDir;
+void main(){
+  vL = aLayer; vDir = normalize(position); vObj = position * uScl;
+  vec4 wp = modelMatrix * vec4(position, 1.0);
+  vec3 vn = normalMatrix * normal;
+  vec3 wn = normalize((vec4(vn, 0.0) * viewMatrix).xyz);
+  float l2 = aLayer * aLayer;
+  wp.xyz += wn * uLen * aLayer + (uGrav + uFlow) * l2 * uLen * 1.6;
+  wp.x += sin(uTime * 2.3 + wp.y * 5.0 + wp.z * 3.0) * l2 * uLen * 0.18;
+  vN = wn; vWP = wp.xyz;
+  gl_Position = projectionMatrix * viewMatrix * wp;
+}`;
+const FUR_FS = `
+uniform vec3 uRoot; uniform vec3 uTip; uniform vec3 uKeyPos; uniform vec3 uKeyCol; uniform vec3 uAmb; uniform vec3 uRimW; uniform vec3 uRimB;
+uniform vec3 uWisp[3]; uniform float uWispI; uniform float uDen; uniform float uStripe; uniform float uGold;
+uniform vec4 uSpot[3]; uniform float uSpotK[3];
+varying float vL; varying vec3 vN; varying vec3 vWP; varying vec3 vObj; varying vec3 vDir;
+float h31(vec3 p){ p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
+float strand(vec3 q, float L){
+  vec3 c = floor(q); vec3 f = fract(q) - 0.5;
+  vec3 j = vec3(h31(c + 1.7), h31(c + 3.1), h31(c + 5.9)) - 0.5;
+  float clump = h31(floor(q * 0.22) + 9.1);
+  float h = (0.42 + 0.58 * h31(c)) * (0.6 + 0.4 * clump);
+  float d = length(f - j * 0.38);
+  float r = 0.78 * (1.0 - L / h);
+  return L < h ? smoothstep(r + 0.14, r - 0.1, d) : 0.0;
+}
+void main(){
+  float len = 1.0;
+  for (int i = 0; i < 3; i++) { float c = dot(vDir, uSpot[i].xyz); len = min(len, mix(1.0, uSpotK[i], smoothstep(uSpot[i].w - 0.06, uSpot[i].w, c))); }
+  float L = vL / max(len, 0.0001);
+  float al = 1.0;
+  if (vL > 0.001) {
+    if (L >= 1.0) discard;
+    vec3 q = vObj * uDen;
+    al = max(strand(q, L), strand(q * 1.31 + vec3(17.3, 5.1, 9.7), L));
+    if (al < 0.03) discard;
+  }
+  float t = clamp(L, 0.0, 1.0);
+  vec3 base = mix(uRoot, uTip, t * t);
+  if (uStripe > 0.0) {
+    float fh = smoothstep(0.5, 0.8, dot(vDir, normalize(vec3(0.0, 0.62, 0.78))));
+    float s = smoothstep(0.25, 0.95, sin(atan(vDir.x, vDir.y + 0.55) * 26.0));
+    base += fh * s * uStripe * (vec3(0.09, 0.075, 0.11) + uGold * vec3(1.2, 0.75, 0.15)) * (0.4 + 0.6 * t);
+  }
+  vec3 N = normalize(vN); vec3 V = normalize(cameraPosition - vWP); vec3 Ld = normalize(uKeyPos - vWP);
+  float wrap = clamp(dot(N, Ld) * 0.55 + 0.45, 0.0, 1.0);
+  vec3 col = base * (uAmb + uKeyCol * wrap * 1.1) * mix(0.3, 1.0, t);
+  float rim = pow(1.0 - abs(dot(N, V)), 2.0);
+  col += rim * mix(uRimB, uRimW, smoothstep(-0.3, 0.6, N.y)) * (0.15 + 0.6 * t) * 0.6;
+  for (int i = 0; i < 3; i++) {
+    vec3 d = uWisp[i] - vWP; float dd = dot(d, d);
+    float nl = clamp(dot(N, d * inversesqrt(dd)) * 0.6 + 0.4, 0.0, 1.0);
+    col += vec3(0.25, 0.45, 1.0) * nl * uWispI * (0.2 + 0.8 * t) / (1.0 + dd * 1.2);
+  }
+  vec3 H = normalize(Ld + V);
+  col += uKeyCol * pow(max(dot(N, H), 0.0), 18.0) * t * 0.22;
+  col += uGold * vec3(1.0, 0.72, 0.25) * rim * 0.5;
+  gl_FragColor = vec4(col, al);
+}`;
+const FU = {
+  uKeyPos: { value: new T.Vector3(0, 12, 5) }, uKeyCol: { value: new T.Color(1.0, 0.86, 0.7) }, uAmb: { value: new T.Color(0.24, 0.2, 0.4) },
+  uRimW: { value: new T.Color(1.0, 0.78, 0.5) }, uRimB: { value: new T.Color(0.4, 0.55, 1.0) },
+  uWisp: { value: [new T.Vector3(), new T.Vector3(), new T.Vector3()] }, uWispI: { value: 1 }, uGold: { value: 0 }, uTime: { value: 0 },
+  uGrav: { value: new T.Vector3(0, -0.35, 0) }
+};
+const furMeshes = [];
+const NOSPOT = [0, 0, 1, 2];
+function setShells(m, n) {
+  n = clamp(n, 4, 24); const a = m.geometry.attributes.aLayer;
+  for (let i = 0; i < 24; i++) a.array[i] = Math.min(1, i / (n - 1));
+  a.needsUpdate = true; m.geometry.instanceCount = n;
+}
+function fur(geo, o = {}) {
+  const g = new T.InstancedBufferGeometry();
+  g.index = geo.index; for (const k in geo.attributes) g.setAttribute(k, geo.attributes[k]);
+  g.setAttribute('aLayer', new T.InstancedBufferAttribute(new Float32Array(24), 1));
+  const sp = (o.spots || []).concat([NOSPOT, NOSPOT, NOSPOT]).slice(0, 3).map(s => { const v = new T.Vector3(s[0], s[1], s[2]).normalize(); return new T.Vector4(v.x, v.y, v.z, s[3]); });
+  const u = Object.assign({}, FU, {
+    uLen: { value: o.len ?? 0.07 }, uDen: { value: o.den ?? 26 }, uRoot: { value: new T.Color(o.root ?? 0x0e0b13) }, uTip: { value: new T.Color(o.tip ?? 0x5b4b62) },
+    uScl: { value: new T.Vector3(...(o.scl || [1, 1, 1])) }, uStripe: { value: o.stripe || 0 }, uFlow: { value: new T.Vector3() },
+    uSpot: { value: sp }, uSpotK: { value: (o.spotK || []).concat([1, 1, 1]).slice(0, 3) }
+  });
+  const m = new T.Mesh(g, new T.ShaderMaterial({ uniforms: u, vertexShader: FUR_VS, fragmentShader: FUR_FS, alphaToCoverage: true }));
+  m.frustumCulled = false; m.userData.sh = o.sh ?? 1; m.userData.prev = new T.Vector3(); m.userData.has = false;
+  furMeshes.push(m); setShells(m, Math.round(QL[ql].sh * m.userData.sh));
+  return m;
+}
+const sph = (w = 40, h = 28) => new T.SphereGeometry(1, w, h);
+const cap = (r, l) => new T.CapsuleGeometry(r, l, 6, 18);
+
+/* ===== 目と口（手描き風シェーダー） ===== */
+const UV_VS = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+const EYE_FS = `
+varying vec2 vUv; uniform float uOpen; uniform float uHappy; uniform float uPupil; uniform float uGold; uniform vec2 uLook;
+void main(){
+  vec2 p = vUv * 2.0 - 1.0; float r = length(p);
+  if (r > 1.0) discard;
+  vec3 lid = vec3(0.13, 0.11, 0.155);
+  float open = clamp(uOpen, 0.0, 1.0) * (1.0 - clamp(uHappy, 0.0, 1.0));
+  float top = mix(-0.06, 1.02, open), bot = mix(-0.06, -1.02, open);
+  float inEye = smoothstep(0.05, 0.0, p.y - top) * smoothstep(0.05, 0.0, bot - p.y);
+  vec2 ip = p - uLook * 0.26; float ir = length(ip);
+  float g = clamp(0.5 - ip.y * 0.65, 0.0, 1.0);
+  vec3 iris = mix(vec3(0.6, 0.28, 0.05), vec3(1.0, 0.8, 0.28), g);
+  float ang = atan(ip.y, ip.x);
+  iris *= 0.88 + 0.12 * sin(ang * 21.0 + ir * 9.0);
+  iris = mix(iris, vec3(1.0, 0.92, 0.55), uGold * 0.45);
+  iris = mix(iris, vec3(0.3, 0.13, 0.02), smoothstep(0.6, 0.82, ir));
+  vec3 e = mix(vec3(0.97, 0.95, 1.0), iris, smoothstep(0.86, 0.8, ir));
+  float pr = length(ip / vec2(0.3 * uPupil, 0.4 * uPupil));
+  e = mix(e, vec3(0.02, 0.01, 0.02), smoothstep(1.05, 0.95, pr));
+  e = mix(e, vec3(1.0), smoothstep(1.0, 0.82, length((p - vec2(-0.3, 0.36)) / vec2(0.25, 0.21))));
+  e = mix(e, vec3(1.0), 0.9 * smoothstep(1.0, 0.7, length(p - vec2(0.32, -0.32)) / 0.1));
+  e = mix(e, vec3(1.0), 0.8 * smoothstep(1.0, 0.6, length(p - vec2(0.06, 0.6)) / 0.06));
+  e *= mix(1.0, 0.55, smoothstep(top - 0.28, top, p.y));
+  vec3 col = mix(lid, e, inEye);
+  float lash = smoothstep(0.1, 0.03, abs(p.y - top)) * step(0.06, open) * smoothstep(1.0, 0.75, r);
+  col = mix(col, vec3(0.0), lash * 0.9);
+  float arc = smoothstep(0.11, 0.05, abs(length(p - vec2(0.0, -0.6)) - 0.78)) * step(-0.3, p.y);
+  float flt = smoothstep(0.08, 0.03, abs(p.y + 0.05 + 0.25 * p.x * p.x)) * step(abs(p.x), 0.82);
+  col = mix(col, vec3(1.0, 0.78, 0.35), clamp(uHappy, 0.0, 1.0) * arc);
+  col = mix(col, vec3(0.42, 0.34, 0.48), (1.0 - clamp(uHappy, 0.0, 1.0)) * flt * (1.0 - smoothstep(0.02, 0.1, open)));
+  gl_FragColor = vec4(col, smoothstep(1.0, 0.8, r));
+}`;
+const MOUTH_FS = `
+varying vec2 vUv; uniform float uOpen;
+void main(){
+  vec2 p = vUv * 2.0 - 1.0; float a = 0.0; vec3 col = vec3(0.0);
+  float o = clamp(uOpen, 0.0, 1.4);
+  float w1 = abs(length(p - vec2(-0.21, 0.42)) - 0.21), w2 = abs(length(p - vec2(0.21, 0.42)) - 0.21);
+  float om = smoothstep(0.08, 0.035, min(w1, w2)) * step(p.y, 0.42);
+  if (o < 0.12) { a = om; col = vec3(0.34, 0.26, 0.32); }
+  else {
+    float h = 1.05 * o; vec2 q = vec2(p.x / 0.62, (p.y - 0.36) / h);
+    float dm = max(length(q) - 1.0, q.y - 0.02);
+    a = smoothstep(0.06, -0.02, dm);
+    col = vec3(0.36, 0.05, 0.1);
+    float tg = length((p - vec2(0.0, 0.36 - h * 0.86)) / vec2(0.4, 0.36 * max(h, 0.35)));
+    col = mix(col, vec3(1.0, 0.52, 0.62), smoothstep(1.0, 0.88, tg));
+    for (int i = 0; i < 2; i++) {
+      vec2 f = p - vec2(i == 0 ? -0.34 : 0.34, 0.37);
+      float fg = (f.y < 0.0 && f.y > -0.2 && abs(f.x) < 0.075 * (1.0 + f.y / 0.2)) ? 1.0 : 0.0;
+      col = mix(col, vec3(1.0, 0.98, 0.96), fg);
+    }
+    col = mix(vec3(0.13, 0.03, 0.06), col, smoothstep(-0.02, -0.1, dm));
+    a = max(a, om * 0.8);
+  }
+  if (a < 0.02) discard;
+  gl_FragColor = vec4(col, a);
+}`;
+function capGeo(th = 0.95) {
+  const g = new T.SphereGeometry(1, 36, 14, 0, TAU, 0, th); g.rotateX(PI / 2);
+  const p = g.attributes.position, uv = g.attributes.uv, s = sin(th);
+  for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / s * 0.5 + 0.5, p.getY(i) / s * 0.5 + 0.5);
+  return g;
+}
+
+/* ===== うりねこ本体 ===== */
+const HIPY = 0.92, ANK = 0.14, LA = 0.42, LB = 0.36;
+const cat = new T.Group(); scene.add(cat);
+const hips = new T.Group(); hips.position.y = HIPY; cat.add(hips);
+const torso = new T.Group(); hips.add(torso);
+const body = fur(sph(44, 30), { len: 0.1, den: 27, scl: [0.58, 0.62, 0.5] }); body.scale.set(0.58, 0.62, 0.5); body.position.set(0, 0.4, 0); torso.add(body);
+const chest = fur(sph(32, 22), { len: 0.13, den: 25, scl: [0.4, 0.36, 0.28], sh: 0.8 }); chest.scale.set(0.4, 0.36, 0.28); chest.position.set(0, 0.6, 0.2); torso.add(chest);
+const neck = new T.Group(); neck.position.set(0, 0.88, 0.02); torso.add(neck);
+const head = new T.Group(); neck.add(head);
+const HC = new T.Vector3(0, 0.55, 0.06), HR = new T.Vector3(0.8, 0.7, 0.72);
+function onHead(x, y, z) {
+  const u = new T.Vector3(x, y, z).normalize();
+  const pt = new T.Vector3(u.x * HR.x, u.y * HR.y, u.z * HR.z).add(HC);
+  const n = new T.Vector3(u.x / HR.x, u.y / HR.y, u.z / HR.z).normalize();
+  return { u, pt, n };
+}
+const EYE_DIR = [[0.36, 0.02, 0.93], [-0.36, 0.02, 0.93]], MUZ = [0, -0.36, 0.93];
+const headM = fur(sph(56, 40), {
+  len: 0.095, den: 28, scl: [HR.x, HR.y, HR.z], stripe: 1,
+  spots: [[...EYE_DIR[0], 0.94], [...EYE_DIR[1], 0.94], [...MUZ, 0.9]], spotK: [0.0, 0.0, 0.35]
+});
+headM.scale.copy(HR); headM.position.copy(HC); head.add(headM);
+const Z = new T.Vector3(0, 0, 1);
+const eyes = EYE_DIR.map(d => {
+  const { pt, n } = onHead(...d);
+  const m = new T.Mesh(capGeo(0.95), new T.ShaderMaterial({ uniforms: { uOpen: { value: 1 }, uHappy: { value: 0 }, uPupil: { value: 1 }, uGold: { value: 0 }, uLook: { value: new T.Vector2() } }, vertexShader: UV_VS, fragmentShader: EYE_FS, transparent: true }));
+  m.scale.set(0.27, 0.31, 0.15); m.position.copy(pt).addScaledVector(n, -0.07); m.quaternion.setFromUnitVectors(Z, n);
+  head.add(m); return m;
+});
+const pink = new T.MeshPhongMaterial({ color: 0xf0a2b4, emissive: 0x3a1420, shininess: 40, specular: 0x553340 });
+{ const { pt, n } = onHead(0, -0.13, 1); const nose = new T.Mesh(sph(20, 14), pink); nose.scale.set(0.075, 0.05, 0.05); nose.position.copy(pt).addScaledVector(n, 0.05); head.add(nose); }
+[1, -1].forEach(s => { const { pt, n } = onHead(s * 0.15, -0.3, 0.94); const m = fur(sph(24, 16), { len: 0.03, den: 36, scl: [0.15, 0.12, 0.11], sh: 0.6 }); m.scale.set(0.15, 0.12, 0.11); m.position.copy(pt).addScaledVector(n, 0.01); head.add(m); });
+const mouth = (() => { const { pt, n } = onHead(...MUZ); const m = new T.Mesh(capGeo(0.8), new T.ShaderMaterial({ uniforms: { uOpen: { value: 0.6 } }, vertexShader: UV_VS, fragmentShader: MOUTH_FS, transparent: true })); m.scale.set(0.31, 0.28, 0.05); m.position.copy(pt).addScaledVector(n, 0.09); m.quaternion.setFromUnitVectors(Z, n); head.add(m); return m; })();
+{ const pts = []; [1, -1].forEach(s => { const { pt, n } = onHead(s * 0.3, -0.27, 0.9); const o = pt.clone().addScaledVector(n, 0.07);
+  [[0.06, 0.02], [0.0, -0.02], [-0.07, -0.05]].forEach(([dy, dz]) => { pts.push(o.x, o.y + dy * 0.3, o.z, o.x + s * 0.62, o.y + dy * 1.6 + 0.02, o.z + dz - 0.12); }); });
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pts, 3));
+  head.add(new T.LineSegments(g, new T.LineBasicMaterial({ color: 0xece4ff, transparent: true, opacity: 0.75 }))); }
+[1, -1].forEach(s => { const { pt, n } = onHead(s * 0.92, -0.32, 0.22); const m = fur(sph(28, 18), { len: 0.13, den: 24, scl: [0.26, 0.22, 0.24], sh: 0.8 }); m.scale.set(0.26, 0.22, 0.24); m.position.copy(pt).addScaledVector(n, -0.07); head.add(m); });
+const ears = [1, -1].map(s => {
+  const { pt, n } = onHead(s * 0.52, 0.82, -0.02);
+  const g = new T.Group(); g.position.copy(pt).addScaledVector(n, -0.07); g.rotation.set(-0.06, 0, -s * 0.4); head.add(g);
+  const o = fur(new T.ConeGeometry(0.27, 0.56, 28, 4), { len: 0.035, den: 34, scl: [0.27, 0.56, 0.15], sh: 0.6 }); o.scale.set(1, 1, 0.56); o.position.y = 0.2; g.add(o);
+  const i = fur(new T.ConeGeometry(0.2, 0.42, 24, 3), { len: 0.08, den: 44, root: 0xc8707f, tip: 0xf5eef3, scl: [0.2, 0.42, 0.07], sh: 0.6 }); i.scale.set(1, 1, 0.35); i.position.set(0, 0.15, 0.085); g.add(i);
+  g.userData.base = g.rotation.clone(); return g;
+});
+// 腕
+function makeArm(s) {
+  const sh = new T.Group(); sh.position.set(s * 0.5, 0.66, 0.05); sh.rotation.order = 'ZXY'; torso.add(sh);
+  const up = fur(cap(0.14, 0.37), { len: 0.065, den: 32, scl: [0.14, 0.37, 0.14], sh: 0.75 }); up.position.y = -0.185; sh.add(up);
+  const el = new T.Group(); el.position.y = -0.37; sh.add(el);
+  const fo = fur(cap(0.125, 0.3), { len: 0.06, den: 32, scl: [0.125, 0.3, 0.125], sh: 0.75 }); fo.position.y = -0.15; el.add(fo);
+  const wr = new T.Group(); wr.position.y = -0.31; el.add(wr);
+  const paw = fur(sph(26, 18), { len: 0.045, den: 36, scl: [0.17, 0.15, 0.17], sh: 0.7, spots: [[0, -0.2, -1, 0.55]], spotK: [0] }); paw.scale.set(0.17, 0.15, 0.17); paw.position.y = -0.07; wr.add(paw);
+  const mp = new T.Mesh(sph(16, 12), pink); mp.scale.set(0.08, 0.066, 0.03); mp.position.set(0, -0.07, -0.155); wr.add(mp);
+  [[-0.08, -0.165, -0.115], [-0.028, -0.19, -0.125], [0.028, -0.19, -0.125], [0.08, -0.165, -0.115]].forEach(p => { const t = new T.Mesh(sph(12, 10), pink); t.scale.set(0.032, 0.032, 0.022); t.position.set(...p); wr.add(t); });
+  return { sh, el, wr };
+}
+const armL = makeArm(1), armR = makeArm(-1);
+// 脚
+function makeLeg(s) {
+  const hip = new T.Group(); hip.position.set(s * 0.24, -0.08, 0.02); hip.rotation.order = 'ZXY'; hips.add(hip);
+  const th = fur(cap(0.19, 0.3), { len: 0.08, den: 28, scl: [0.19, 0.3, 0.19], sh: 0.8 }); th.position.y = -0.19; hip.add(th);
+  const knee = new T.Group(); knee.position.y = -LA; hip.add(knee);
+  const sn = fur(cap(0.14, 0.24), { len: 0.065, den: 32, scl: [0.14, 0.24, 0.14], sh: 0.75 }); sn.position.y = -0.17; knee.add(sn);
+  const foot = new T.Group(); foot.position.y = -LB; knee.add(foot);
+  const fm = fur(sph(26, 18), { len: 0.05, den: 36, scl: [0.15, 0.11, 0.21], sh: 0.7, spots: [[0, -1, 0.1, 0.6]], spotK: [0] }); fm.scale.set(0.15, 0.11, 0.21); fm.position.set(0, -0.025, 0.07); foot.add(fm);
+  const mp = new T.Mesh(sph(16, 12), pink); mp.scale.set(0.08, 0.025, 0.07); mp.position.set(0, -0.13, 0.04); foot.add(mp);
+  [[-0.075, -0.115, 0.15], [-0.026, -0.12, 0.175], [0.026, -0.12, 0.175], [0.075, -0.115, 0.15]].forEach(p => { const t = new T.Mesh(sph(12, 10), pink); t.scale.set(0.032, 0.022, 0.032); t.position.set(...p); foot.add(t); });
+  return { hip, knee, foot };
+}
+const legL = makeLeg(1), legR = makeLeg(-1);
+// しっぽ
+const tailRoot = new T.Group(); tailRoot.position.set(0, 0.1, -0.4); hips.add(tailRoot);
+const tailSegs = []; const TS = [0.1, 0.13, 0.155, 0.17, 0.18, 0.175, 0.16, 0.12], TL = 0.2;
+{ let par = tailRoot; TS.forEach((r, i) => { const g = new T.Group(); g.position.y = i ? TL : 0; par.add(g);
+    const m = fur(sph(28, 18), { len: 0.16, den: 24, tip: 0x63525e, scl: [r, TL * 0.8, r] }); m.scale.set(r, TL * 0.8, r); m.position.y = TL * 0.5; g.add(m);
+    tailSegs.push({ g, w: 0, l: 0 }); par = g; }); }
+// ネックレス
+const gold = new T.MeshPhongMaterial({ color: 0xd9a441, specular: 0xfff0b0, shininess: 90, emissive: 0x3a2600 });
+const gemMat = new T.MeshPhongMaterial({ color: 0x3557ff, specular: 0xffffff, shininess: 120, emissive: 0x1430a8, flatShading: true });
+const necklace = new T.Group(); necklace.position.set(0, 0.86, 0.02); necklace.rotation.x = 0.35; torso.add(necklace);
+{ const ch = new T.Mesh(new T.TorusGeometry(0.66, 0.02, 8, 90), gold); ch.rotation.x = PI / 2; ch.scale.set(0.76, 1, 1); necklace.add(ch);
+  for (let i = -4; i <= 4; i++) { if (!i) continue; const a = i * 0.26; const p = new T.Vector3(sin(a) * 0.5, 0, cos(a) * 0.66);
+    const b = i % 2 ? new T.Mesh(new T.OctahedronGeometry(0.035, 0), gemMat) : new T.Mesh(sph(10, 8), gold);
+    if (!(i % 2)) b.scale.setScalar(0.03); else b.scale.setScalar(1.15); b.position.copy(p); necklace.add(b); } }
+const pend = new T.Group(); pend.position.set(0, 0, 0.69); necklace.add(pend);
+{ const bail = new T.Mesh(new T.TorusGeometry(0.03, 0.009, 6, 16), gold); bail.position.y = -0.02; pend.add(bail);
+  const gem = new T.Mesh(new T.OctahedronGeometry(0.1, 0), gemMat); gem.scale.set(0.95, 1.45, 0.55); gem.position.y = -0.17; pend.add(gem);
+  const rim = new T.Mesh(new T.TorusGeometry(0.09, 0.008, 6, 4), gold); rim.scale.set(0.95, 1.5, 1); rim.rotation.z = PI / 4; rim.position.set(0, -0.16, 0.012); pend.add(rim);
+  const tip = new T.Mesh(new T.ConeGeometry(0.02, 0.06, 4), gold); tip.rotation.x = PI; tip.position.y = -0.33; pend.add(tip); }
+
+/* ===== 舞台 ===== */
+const ADD = { transparent: true, depthWrite: false, blending: T.AdditiveBlending };
+const dome = new T.Mesh(new T.SphereGeometry(120, 48, 24), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, uniforms: { uTime: { value: 0 }, uE: { value: 0 } },
+  vertexShader: `varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  fragmentShader: `varying vec3 vD; uniform float uTime; uniform float uE;
+  float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+  void main(){ vec3 d = normalize(vD); float y = d.y;
+    vec3 c = mix(vec3(0.17, 0.13, 0.36), vec3(0.025, 0.022, 0.075), smoothstep(0.0, 0.7, y));
+    c = mix(c, vec3(0.03, 0.025, 0.07), smoothstep(0.0, -0.25, y));
+    float back = max(0.0, dot(d, normalize(vec3(0.0, 0.15, -1.0))));
+    c += vec3(0.2, 0.14, 0.42) * pow(back, 6.0) * (0.7 + 0.3 * uE);
+    float a = atan(d.x, -d.z);
+    float st = pow(0.5 + 0.5 * sin(a * 14.0 + sin(a * 3.0) * 2.0), 6.0) * smoothstep(-0.05, 0.5, y) * (1.0 - smoothstep(0.5, 0.95, y));
+    c += vec3(0.09, 0.07, 0.2) * st * (0.5 + 0.5 * uE);
+    vec2 g = vec2(a * 60.0, y * 60.0); vec2 id = floor(g); float h = h21(id);
+    c += vec3(0.8, 0.8, 1.0) * step(0.985, h) * smoothstep(0.14, 0.0, length(fract(g) - 0.5)) * (0.5 + 0.5 * sin(uTime * 2.0 + h * 50.0)) * smoothstep(0.1, 0.5, y) * 0.7;
+    gl_FragColor = vec4(c, 1.0); }` }));
+dome.renderOrder = -10; scene.add(dome);
+const floorM = new T.Mesh(new T.CircleGeometry(60, 64), new T.ShaderMaterial({ uniforms: { uSpot: { value: 0.6 }, uE: { value: 0 }, uPulse: { value: 0 } },
+  vertexShader: `varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+  fragmentShader: `varying vec3 vW; uniform float uSpot; uniform float uE; uniform float uPulse;
+  void main(){ float r = length(vW.xz);
+    vec3 c = mix(vec3(0.075, 0.06, 0.17), vec3(0.025, 0.02, 0.06), smoothstep(1.5, 18.0, r));
+    c += vec3(0.42, 0.33, 0.3) * exp(-r * r * 0.12) * uSpot;
+    float zx = vW.x / max(0.6, -vW.z * 0.35 + 0.6);
+    c += vec3(0.25, 0.2, 0.5) * pow(0.5 + 0.5 * sin(zx * 3.0), 8.0) * smoothstep(-2.0, -7.0, vW.z) * smoothstep(-24.0, -9.0, vW.z) * (0.4 + 0.6 * uE);
+    c += vec3(0.35, 0.25, 0.38) * exp(-pow((vW.z + 6.5) * 0.32, 2.0)) * exp(-vW.x * vW.x * 0.015) * 0.45;
+    c += vec3(0.6, 0.45, 0.25) * exp(-r * r * 0.4) * uPulse * 0.16;
+    c = mix(c, vec3(0.15, 0.115, 0.32), smoothstep(14.0, 55.0, r));
+    gl_FragColor = vec4(c, 1.0); }` }));
+floorM.rotation.x = -PI / 2; scene.add(floorM);
+const shadow = new T.Mesh(new T.PlaneGeometry(2.6, 2.6), new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uA: { value: 0.5 } },
+  vertexShader: UV_VS, fragmentShader: `varying vec2 vUv; uniform float uA; void main(){ float r = length(vUv - 0.5) * 2.0; gl_FragColor = vec4(0.0, 0.0, 0.02, uA * (1.0 - smoothstep(0.0, 1.0, r)) * 0.8); }` }));
+shadow.rotation.x = -PI / 2; shadow.position.y = 0.006; shadow.renderOrder = 1; scene.add(shadow);
+const circle = new T.Mesh(new T.PlaneGeometry(6.4, 6.4), new T.ShaderMaterial(Object.assign({ uniforms: { uTime: { value: 0 }, uRev: { value: 0 }, uInt: { value: 0.3 }, uPulse: { value: 0 }, uGold: { value: 0 } },
+  vertexShader: UV_VS, fragmentShader: `varying vec2 vUv; uniform float uTime; uniform float uRev; uniform float uInt; uniform float uPulse; uniform float uGold;
+  float ring(float r, float R, float w){ return exp(-pow((r - R) / w, 2.0)); }
+  float seg(vec2 p, vec2 a, vec2 b){ vec2 pa = p - a, ba = b - a; float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0); return length(pa - ba * h); }
+  float star4(vec2 p, float s){ p = abs(p) / s; return 1.0 - smoothstep(0.85, 1.0, sqrt(p.x) + sqrt(p.y)); }
+  void main(){ vec2 p = (vUv - 0.5) * 6.4; float r = length(p); float a = atan(p.y, p.x);
+    float ang = fract(a / 6.28318 + 0.75);
+    float rev = smoothstep(uRev * 1.06, uRev * 1.06 - 0.06, ang) * step(0.001, uRev);
+    float g = ring(r, 2.62, 0.022) + ring(r, 2.48, 0.012) + 0.9 * ring(r, 1.78, 0.02) + 0.7 * ring(r, 1.66, 0.012) + 0.6 * ring(r, 0.72, 0.018);
+    float ao = a + uTime * 0.12; float cell = 6.28318 / 24.0; float ca = mod(ao, cell) - cell * 0.5;
+    g += 1.2 * star4(vec2(ca * 2.13, r - 2.13), 0.13) * step(1.8, r) * step(r, 2.45);
+    float tk = step(0.8, fract(ao * 72.0 / 6.28318)) * step(2.5, r) * step(r, 2.6); g += tk * 0.5;
+    float ai = -uTime * 0.09; float sd = 10.0;
+    for (int i = 0; i < 8; i++) { float a1 = ai + float(i) * 0.785398, a2 = ai + float(i + 3) * 0.785398; sd = min(sd, seg(p, 1.64 * vec2(cos(a1), sin(a1)), 1.64 * vec2(cos(a2), sin(a2)))); }
+    g += 0.9 * exp(-pow(sd / 0.016, 2.0));
+    vec2 q = vec2(cos(-ai) * p.x - sin(-ai) * p.y, sin(-ai) * p.x + cos(-ai) * p.y);
+    g += 0.7 * star4(q, 0.58) + 0.5 * star4(vec2(q.x + q.y, q.x - q.y) * 0.7071, 0.38);
+    g += 0.1 * (1.0 - smoothstep(0.0, 2.7, r));
+    vec3 col = mix(vec3(1.0, 0.76, 0.4), vec3(1.0, 0.9, 0.6), smoothstep(0.5, 1.5, g));
+    col = mix(col, vec3(1.0, 0.85, 0.35), uGold);
+    gl_FragColor = vec4(col * g * uInt * (1.0 + 0.7 * uPulse) * rev * (1.0 - smoothstep(2.62, 2.75, r) * 0.6), 1.0); }` }, ADD)));
+circle.rotation.x = -PI / 2; circle.position.y = 0.012; circle.renderOrder = 2; scene.add(circle);
+const BEAM_FS = `varying vec2 vUv; varying vec3 vN; varying vec3 vW; uniform vec3 uCol; uniform float uInt;
+  void main(){ vec3 V = normalize(cameraPosition - vW); float f = pow(abs(dot(normalize(vN), V)), 1.6);
+    float a = f * pow(vUv.y, 1.4) * (0.35 + 0.65 * smoothstep(0.0, 0.5, vUv.y)) + f * 0.08;
+    gl_FragColor = vec4(uCol * a * uInt, 1.0); }`;
+const BEAM_VS = `varying vec2 vUv; varying vec3 vN; varying vec3 vW; void main(){ vUv = uv; vN = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
+const beamMat = (c, i) => new T.ShaderMaterial(Object.assign({ side: T.DoubleSide, uniforms: { uCol: { value: new T.Color(c) }, uInt: { value: i } }, vertexShader: BEAM_VS, fragmentShader: BEAM_FS }, ADD));
+const spot = new T.Mesh(new T.ConeGeometry(2.8, 11, 48, 1, true), beamMat(0xffe6c0, 0.12)); spot.position.y = 5.5; scene.add(spot);
+const beams = [-9, -5.5, -2.5, 2.5, 5.5, 9].map((x, i) => { const m = new T.Mesh(new T.ConeGeometry(1.3, 26, 24, 1, true), beamMat([0x8a6cff, 0x5f8cff, 0xc07cff][i % 3], 0.1)); m.position.set(x, 13, -13 - (i % 2) * 2); m.userData.ph = i * 1.7; m.userData.x = x; scene.add(m); return m; });
+const GLOW_FS = `varying vec2 vUv; uniform vec3 uCol; uniform float uInt; void main(){ float r = length(vUv - 0.5) * 2.0; gl_FragColor = vec4(uCol * exp(-r * r * 3.5) * (1.0 - smoothstep(0.8, 1.0, r)) * uInt, 1.0); }`;
+const glowMat = (c, i) => new T.ShaderMaterial(Object.assign({ uniforms: { uCol: { value: new T.Color(c) }, uInt: { value: i } }, vertexShader: UV_VS, fragmentShader: GLOW_FS }, ADD));
+const backGlow = new T.Mesh(new T.PlaneGeometry(16, 16), glowMat(0x5a44c8, 0.4)); backGlow.position.set(0, 2.6, -5); scene.add(backGlow);
+const gemGlow = new T.Mesh(new T.PlaneGeometry(0.6, 0.6), glowMat(0x4f7dff, 0.8)); scene.add(gemGlow);
+// 鬼火
+const WISP_FS = `varying vec2 vUv; uniform float uTime; uniform float uSeed; uniform float uPow;
+  void main(){ vec2 p = (vUv - vec2(0.5, 0.36)) * 2.0; float t = uTime + uSeed * 10.0;
+    p.x += 0.16 * sin(p.y * 3.2 - t * 5.0) * smoothstep(-0.2, 1.2, p.y);
+    float hw = 0.36 * (1.0 - smoothstep(0.0, 1.15 + 0.1 * sin(t * 3.0), p.y));
+    float d = min(length(p) - 0.36, p.y > 0.0 ? abs(p.x) - hw : 1.0);
+    float body = smoothstep(0.03, -0.03, d), glow = exp(-max(d, 0.0) * 6.0);
+    float r = length(p - vec2(0.02, -0.03)); float a = atan(p.y, p.x);
+    float sp = smoothstep(0.7, 0.95, sin(a + r * 15.0 - t * 3.0)) * smoothstep(0.3, 0.05, r);
+    float core = smoothstep(0.25, -0.3, d + length(p) * 0.3);
+    vec3 cO = vec3(0.25, 0.45, 1.0), cI = vec3(0.78, 0.92, 1.0);
+    vec3 col = mix(cO, cI, core) * body + sp * vec3(0.9, 0.97, 1.0) * 0.55 * body + cO * glow * 0.55;
+    gl_FragColor = vec4(col * uPow, 1.0); }`;
+const wisps = [0, 1, 2].map(i => { const m = new T.Mesh(new T.PlaneGeometry(0.75, 1.0), new T.ShaderMaterial(Object.assign({ uniforms: { uTime: { value: 0 }, uSeed: { value: i * 0.37 }, uPow: { value: 1 } }, vertexShader: UV_VS, fragmentShader: WISP_FS }, ADD))); scene.add(m); return m; });
+// 光の輪
+const ringGrp = new T.Group(); ringGrp.position.y = 1.35; scene.add(ringGrp);
+const RING_FS = `varying vec2 vUv; varying vec3 vN; varying vec3 vW; uniform float uInt; uniform float uTime; uniform vec3 uCol;
+  void main(){ float s = vUv.x; vec3 V = normalize(cameraPosition - vW); float f = pow(abs(dot(normalize(vN), V)), 2.0);
+    float a = pow(s, 2.0) * (0.75 + 0.25 * sin(s * 180.0 - uTime * 6.0)) + pow(s, 24.0) * 1.2;
+    gl_FragColor = vec4(mix(uCol, vec3(0.92, 0.9, 1.0), pow(s, 10.0) * 0.6) * a * f * uInt * 0.8, 1.0); }`;
+const rings = [[1.95, 0.35, 0x7d6cff], [2.25, -0.5, 0x5f9bff], [1.6, 0.95, 0xb07cff]].map(([rad, tilt, c], i) => {
+  const piv = new T.Group(); piv.rotation.set(PI / 2 + tilt, 0, i * 2.1); ringGrp.add(piv);
+  const m = new T.Mesh(new T.TorusGeometry(rad, 0.05 + i * 0.01, 10, 220, 4.4), new T.ShaderMaterial(Object.assign({ uniforms: { uInt: { value: 0 }, uTime: { value: 0 }, uCol: { value: new T.Color(c) } }, vertexShader: BEAM_VS, fragmentShader: RING_FS }, ADD)));
+  piv.add(m); return { piv, m, sp: [0.9, -0.7, 1.2][i] };
+});
+// 粒子（きらきら・肉球・ハート）
+const PN = 900;
+const pP = new Float32Array(PN * 3), pC = new Float32Array(PN * 3), pS = new Float32Array(PN), pK = new Float32Array(PN), pA = new Float32Array(PN);
+const pV = new Float32Array(PN * 3), pL = new Float32Array(PN), pM = new Float32Array(PN), pG = new Float32Array(PN), pS0 = new Float32Array(PN);
+const pGeo = new T.BufferGeometry();
+pGeo.setAttribute('position', new T.BufferAttribute(pP, 3)); pGeo.setAttribute('aCol', new T.BufferAttribute(pC, 3)); pGeo.setAttribute('aSize', new T.BufferAttribute(pS, 1)); pGeo.setAttribute('aShape', new T.BufferAttribute(pK, 1)); pGeo.setAttribute('aA', new T.BufferAttribute(pA, 1));
+const PT_VS = `attribute vec3 aCol; attribute float aSize; attribute float aShape; attribute float aA; uniform float uPR; varying vec3 vCol; varying float vShape; varying float vA;
+  void main(){ vCol = aCol; vShape = aShape; vec4 mv = modelViewMatrix * vec4(position, 1.0); vA = aA * smoothstep(1.2, 3.2, -mv.z); gl_PointSize = min(aSize * uPR * 300.0 / -mv.z, 70.0 * uPR); gl_Position = projectionMatrix * mv; }`;
+const PT_FS = `varying vec3 vCol; varying float vShape; varying float vA;
+  void main(){ vec2 p = gl_PointCoord * 2.0 - 1.0; p.y = -p.y; float m = 0.0;
+    if (vShape < 0.5) { vec2 a = abs(p); float s = max(0.0, 1.0 - (sqrt(a.x) + sqrt(a.y))); m = pow(s, 1.4) * 2.2 + exp(-dot(p, p) * 14.0); }
+    else if (vShape < 1.5) { float d = length((p - vec2(0.0, -0.3)) * vec2(1.0, 1.25)) - 0.36;
+      d = min(d, length(p - vec2(-0.5, 0.16)) - 0.16); d = min(d, length(p - vec2(-0.19, 0.5)) - 0.16); d = min(d, length(p - vec2(0.19, 0.5)) - 0.16); d = min(d, length(p - vec2(0.5, 0.16)) - 0.16);
+      m = smoothstep(0.06, -0.02, d) + exp(-max(d, 0.0) * 8.0) * 0.45; }
+    else if (vShape < 2.5) { vec2 q = vec2(p.x, p.y + 0.12) * 1.35; float d = pow(q.x * q.x + q.y * q.y - 1.0, 3.0) - q.x * q.x * q.y * q.y * q.y; m = smoothstep(0.03, -0.03, d) + exp(-dot(p, p) * 3.0) * 0.3; }
+    else { m = exp(-dot(p, p) * 4.0); }
+    gl_FragColor = vec4(vCol * m * vA, 1.0); }`;
+const pMat = new T.ShaderMaterial(Object.assign({ uniforms: { uPR: { value: 1 } }, vertexShader: PT_VS, fragmentShader: PT_FS }, ADD));
+const points = new T.Points(pGeo, pMat); points.frustumCulled = false; points.renderOrder = 5; scene.add(points);
+let pHead = 0;
+const COL = { gold: [1, 0.82, 0.45], white: [1, 1, 1], blue: [0.45, 0.66, 1], pink: [1, 0.55, 0.74], violet: [0.72, 0.56, 1] };
+function emit(x, y, z, vx, vy, vz, life, size, col, shape, grav = 0) {
+  const i = pHead; pHead = (pHead + 1) % PN; const k = i * 3;
+  pP[k] = x; pP[k + 1] = y; pP[k + 2] = z; pV[k] = vx; pV[k + 1] = vy; pV[k + 2] = vz;
+  pL[i] = pM[i] = life; pS0[i] = size; pC[k] = col[0]; pC[k + 1] = col[1]; pC[k + 2] = col[2]; pK[i] = shape; pG[i] = grav;
+}
+function stepParticles(dt) {
+  const d = Math.exp(-dt * 1.3);
+  for (let i = 0; i < PN; i++) {
+    if (pL[i] <= 0) { pA[i] = 0; continue; }
+    pL[i] -= dt; const k = i * 3;
+    pV[k + 1] -= pG[i] * dt; pV[k] *= d; pV[k + 1] *= d; pV[k + 2] *= d;
+    pP[k] += pV[k] * dt; pP[k + 1] += pV[k + 1] * dt; pP[k + 2] += pV[k + 2] * dt;
+    const a = Math.max(0, pL[i] / pM[i]); pA[i] = Math.min(1, (1 - a) * 10) * Math.min(1, a * 2.5); pS[i] = pS0[i] * (0.55 + 0.45 * a);
+  }
+  for (const n of ['position', 'aCol', 'aSize', 'aShape', 'aA']) pGeo.attributes[n].needsUpdate = true;
+}
+const rnd = (a, b) => a + Math.random() * (b - a);
+const pick = a => a[floor(Math.random() * a.length)];
+function burst(x, y, z, n, spd, cols, shape = 0, size = 0.16, life = 1.6, grav = 1.2) {
+  for (let i = 0; i < n; i++) { const u = rnd(-1, 1), th = rnd(0, TAU), s = Math.sqrt(1 - u * u), v = spd * rnd(0.4, 1);
+    emit(x, y, z, s * cos(th) * v, u * v * 0.8 + spd * 0.25, s * sin(th) * v, life * rnd(0.6, 1.1), size * rnd(0.6, 1.3), pick(cols), shape, grav); }
+}
+// 浮かぶきらきら（常時）
+const AN = 240; const aPos = new Float32Array(AN * 3), aSeed = new Float32Array(AN);
+for (let i = 0; i < AN; i++) { const r = rnd(2.2, 9), th = rnd(0, TAU); aPos[i * 3] = cos(th) * r; aPos[i * 3 + 1] = rnd(0.2, 7.5); aPos[i * 3 + 2] = sin(th) * r - 1.5; aSeed[i] = Math.random(); }
+const aGeo = new T.BufferGeometry(); aGeo.setAttribute('position', new T.BufferAttribute(aPos, 3)); aGeo.setAttribute('aSeed', new T.BufferAttribute(aSeed, 1));
+const amb = new T.Points(aGeo, new T.ShaderMaterial(Object.assign({ uniforms: { uTime: { value: 0 }, uPR: { value: 1 }, uE: { value: 0 } },
+  vertexShader: `attribute float aSeed; uniform float uTime; uniform float uPR; uniform float uE; varying float vA; varying float vS;
+    void main(){ vec3 p = position; p.y += sin(uTime * 0.3 + aSeed * 30.0) * 0.25; vec4 mv = modelViewMatrix * vec4(p, 1.0);
+      float tw = pow(0.5 + 0.5 * sin(uTime * (1.0 + aSeed * 2.0) + aSeed * 60.0), 3.0); vA = tw * (0.35 + 0.65 * uE); vS = aSeed;
+      gl_PointSize = (0.08 + 0.12 * aSeed) * (0.6 + tw) * uPR * 300.0 / -mv.z; gl_Position = projectionMatrix * mv; }`,
+  fragmentShader: `varying float vA; varying float vS; void main(){ vec2 p = abs(gl_PointCoord * 2.0 - 1.0); float m = pow(max(0.0, 1.0 - (sqrt(p.x) + sqrt(p.y))), 1.4) * 2.2 + exp(-dot(p, p) * 14.0);
+      vec3 c = mix(vec3(1.0, 0.85, 0.55), vec3(0.6, 0.75, 1.0), step(0.55, vS)); gl_FragColor = vec4(c * m * vA, 1.0); }` }, ADD)));
+amb.frustumCulled = false; scene.add(amb);
+// 寝息のZ
+const zTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.fillStyle = '#d6dcff'; g.font = '900 50px "Zen Maru Gothic", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('z', 32, 34); return new T.CanvasTexture(c); })();
+const zs = [0, 1, 2].map(() => { const s = new T.Sprite(new T.SpriteMaterial({ map: zTex, transparent: true, depthWrite: false, opacity: 0 })); scene.add(s); return s; });
+
+/* ===== ふりつけ ===== */
+const N = { x: 0, y: 0, z: 0, ry: 0, sq: 1, hy: 0, hx: 0, hz: 0, hw: 0, tx: 0, ty: 0, tz: 0, nx: 0, ny: 0, nz: 0,
+  lax: 0.08, laz: 0.3, lay: 0, lel: -0.35, lw: 0, rax: 0.08, raz: -0.3, ray: 0, rel: -0.35, rw: 0,
+  lfx: 0.24, lfy: 0, lfz: 0.04, lfp: 0, rfx: -0.24, rfy: 0, rfz: 0.04, rfp: 0,
+  tl: 0.2, tw: 0, tc: 1, el: 0, er: 0, eL: 1, eR: 1, hap: 0, lkx: 0, lky: 0, pu: 1, mo: 0.55 };
+const KEYS = Object.keys(N);
+const P = o => Object.assign({}, N, o);
+function blend(a, b, t) { const o = {}; for (const k of KEYS) { const x = a[k], y = b[k]; o[k] = k === 'ry' ? x + ((((y - x + PI) % TAU) + TAU) % TAU - PI) * t : x + (y - x) * t; } return o; }
+function mirror(p) {
+  const q = Object.assign({}, p);
+  q.x = -p.x; q.ry = -p.ry; q.hz = -p.hz; q.hw = -p.hw; q.tz = -p.tz; q.ty = -p.ty; q.ny = -p.ny; q.nz = -p.nz; q.lkx = -p.lkx; q.tw = -p.tw;
+  q.lax = p.rax; q.rax = p.lax; q.laz = -p.raz; q.raz = -p.laz; q.lay = -p.ray; q.ray = -p.lay; q.lel = p.rel; q.rel = p.lel; q.lw = p.rw; q.rw = p.lw;
+  q.lfx = -p.rfx; q.rfx = -p.lfx; q.lfy = p.rfy; q.rfy = p.lfy; q.lfz = p.rfz; q.rfz = p.lfz; q.lfp = p.rfp; q.rfp = p.lfp;
+  q.eL = p.eR; q.eR = p.eL; q.el = p.er; q.er = p.el; return q;
+}
+const MOVES = {
+  step(b, e) { const s = sin(PI * b), k = bob(b), L = floor(b) % 2 === 0, u = sin(PI * fr(b));
+    return P({ hy: -0.1 * k * e, x: 0.15 * sin(PI * b / 2), ry: 0.3 * sin(PI * b / 4), hz: 0.1 * s, tz: -0.12 * s, nz: 0.17 * s, nx: 0.06 * k,
+      lax: -0.45 - 0.35 * s, laz: 0.95 + 0.55 * s * e, lel: -0.95, lw: -0.4, rax: -0.45 + 0.35 * s, raz: -0.95 + 0.55 * s * e, rel: -0.95, rw: -0.4,
+      lfx: 0.27, rfx: -0.27, lfy: L ? 0.2 * u * e : 0, rfy: L ? 0 : 0.2 * u * e, lfp: L ? 0.5 * u : 0, rfp: L ? 0 : 0.5 * u, lfz: L ? 0.04 + 0.06 * u : 0.04, rfz: L ? 0.04 : 0.04 + 0.06 * u,
+      tw: 0.7 * s, tl: 0.3, mo: 0.85, pu: 1.05 }); },
+  punch(b, e) { const f = fr(b), L = floor(b) % 2 === 0, sg = L ? 1 : -1;
+    const k = (f < 0.14 ? ss(0, 0.14, f) : 1 - ss(0.25, 0.85, f)) * e, lp = L ? k : 0, rp = L ? 0 : k;
+    return P({ hy: -0.17 - 0.05 * bob(b), ty: -sg * 0.42 * k, hw: -sg * 0.12 * k, tx: 0.12, nx: 0.04, ny: sg * 0.24 * k,
+      lax: mix(-0.9, -1.45, lp), laz: mix(0.75, 0.62, lp), lel: mix(-1.9, -0.15, lp), lw: -1.2 * lp,
+      rax: mix(-0.9, -1.45, rp), raz: mix(-0.75, -0.62, rp), rel: mix(-1.9, -0.15, rp), rw: -1.2 * rp,
+      lfx: 0.33, rfx: -0.33, lfz: 0.16, rfz: -0.06, tw: 0.45 * sin(PI * b), tl: 0.4, mo: 0.35 + 0.65 * k, pu: 0.85 }); },
+  nyan(b, e) { const s = sin(PI * b), c = hit(b, 6), m = b % 8;
+    return P({ hy: -0.08 * bob(b) * e, ry: 0.22 * sin(PI * b / 2), hz: 0.12 * s, tz: -0.09 * s, nz: 0.3 * s, nx: -0.04,
+      lax: -1.45 - 0.3 * s, laz: 0.55, lel: -1.35 + 0.3 * c, lw: 1.0, rax: -1.45 + 0.3 * s, raz: -0.55, rel: -1.35 + 0.3 * c, rw: 1.0,
+      lfy: 0.12 * Math.max(0, s) * e, rfy: 0.12 * Math.max(0, -s) * e, lfp: 0.4 * Math.max(0, s), rfp: 0.4 * Math.max(0, -s),
+      tw: 0.6 * s, tl: 0.35, mo: 0.95, pu: 1.1, eL: 1 - 0.95 * (ss(6.3, 6.5, m) - ss(7.4, 7.6, m)) }); },
+  wave(b, e) { const s = sin(PI * b / 2), m = b % 8;
+    return P({ hy: -0.07 * bob(b) * e, hz: 0.12 * s, tz: -0.1 * s, ry: 0.18 * s, nz: 0.22 * s, nx: -0.08,
+      lax: -0.25, laz: 2.3 + 0.3 * s, lel: -0.4, lw: -0.3, rax: -0.25, raz: -2.3 + 0.3 * s, rel: -0.4, rw: -0.3,
+      lfy: 0.1 * Math.max(0, sin(PI * b)), rfy: 0.1 * Math.max(0, -sin(PI * b)), tw: 0.8 * s, tl: 0.45, mo: 1.0, pu: 1.1, hap: ss(4, 4.3, m) - ss(5.7, 6, m) }); },
+  spin(b, e) { const h = b < 4 ? 1 : -1, ph = b % 4; let o;
+    if (ph < 0.5) { const k = ss(0, 0.5, ph); o = { hy: -0.2 * k, ry: -h * 0.35 * k, laz: 0.4 + 0.3 * k, raz: -0.4 - 0.3 * k, lel: -1.2, rel: -1.2, lax: -0.6 * k, rax: -0.6 * k }; }
+    else if (ph < 1.9) { const k = ss(0.5, 1.9, ph); o = { hy: -0.2 + 0.16 * sin(PI * k), y: 0.12 * sin(PI * k) * e, ry: h * (-0.35 + (TAU + 0.35) * k), laz: 1.45, raz: -1.45, lel: -0.2, rel: -0.2,
+      lfy: h > 0 ? 0 : 0.25 * sin(PI * k), rfy: h > 0 ? 0.25 * sin(PI * k) : 0, lfz: 0.1, rfz: 0.1, lfx: 0.12, rfx: -0.12, tl: 0.6, sq: 1 + 0.04 * sin(PI * k) }; }
+    else { const k = ss(1.9, 2.3, ph), up = h > 0;
+      o = { hy: -0.05 - 0.05 * bob(b), hz: 0.16 * k * h, tz: -0.08 * k * h, nz: 0.22 * k * h,
+        lax: up ? -0.35 : -0.6, laz: up ? mix(0.4, 2.4, k) : 0.5, lel: up ? -0.2 : -1.7, rax: up ? -0.6 : -0.35, raz: up ? -0.5 : -mix(0.4, 2.4, k), rel: up ? -1.7 : -0.2,
+        lfx: 0.3, rfx: -0.3, tw: 0.6 * sin(PI * b), tl: 0.5, mo: 1, pu: 1.15, eL: up ? 1 : 1 - 0.95 * (ss(2.3, 2.5, ph) - ss(3.4, 3.7, ph)) }; }
+    return P(Object.assign({ mo: 0.9, pu: 1.1, tl: 0.4 }, o)); },
+  tail(b, e) { const turn = ss(0, 1, b) - ss(6.6, 7.7, b), w = sin(TAU * b);
+    return P({ ry: PI * 0.88 * turn, hz: 0.2 * w * turn * e, hw: 0.14 * w * turn, hy: -0.13 * turn - 0.04 * bob(b), tx: 0.22 * turn, hx: 0.18 * turn,
+      ny: -1.2 * turn, nz: 0.15 * turn, nx: -0.1 * turn, lax: -0.25, laz: 0.55, lel: -1.4, rax: -0.25, raz: -0.55, rel: -1.4, lfx: 0.3, rfx: -0.3,
+      tw: 1.15 * w * turn + 0.5 * sin(PI * b) * (1 - turn), tl: 0.3 + 0.95 * turn, mo: 0.9, pu: 1.15, eL: 1 - 0.95 * (ss(5, 5.2, b) - ss(5.8, 6, b)) }); },
+  maneki(b, e) { const s = sin(PI * b), bk = 0.5 + 0.5 * sin(TAU * b - 0.6), m = b % 8;
+    return P({ ry: 0.3 + 0.12 * s, hz: 0.09 * s, hy: -0.05 * bob(b), tz: -0.06 * s, nz: 0.24 + 0.1 * s, ny: -0.2,
+      rax: -0.55, raz: -1.75, rel: mix(-0.7, -1.7, bk), rw: mix(0.0, 1.1, bk), lax: -0.9, laz: 0.1, lel: -1.6, lw: 0.2,
+      lfy: 0.08 * Math.max(0, s), rfy: 0.08 * Math.max(0, -s), tw: 0.55 * s, tl: 0.5, mo: 0.6, hap: ss(1, 1.3, m) - ss(6.7, 7, m), pu: 1.1 }); },
+  jump(b, e) { const h = b < 4 ? 1 : -1, ph = b % 4; let o;
+    if (ph < 1) { const k = ss(0, 1, ph); o = { hy: -0.28 * k, tx: 0.2 * k, lax: 0.6 * k, rax: 0.6 * k, laz: 0.35, raz: -0.35, lel: -0.4, rel: -0.4, sq: 1 - 0.07 * k, mo: 0.5, tl: 0.6 }; }
+    else if (ph < 2.2) { const k = (ph - 1) / 1.2; o = { y: 1.2 * e * 4 * k * (1 - k), hy: -0.28 * (1 - ss(0, 0.15, k)), ry: h * TAU * ss(0.08, 0.92, k), lax: -0.2, laz: 2.2, raz: -2.2, rax: -0.2, lel: -0.3, rel: -0.3,
+      lfy: 0.28 * sin(PI * k), rfy: 0.28 * sin(PI * k), lfz: 0.12 * sin(PI * k), rfz: 0.12 * sin(PI * k), sq: 1 + 0.1 * sin(PI * k), mo: 1.15, pu: 1.25, tl: 0.8 }; }
+    else if (ph < 2.75) { const k = (ph - 2.2) / 0.55; o = { hy: -0.24 * sin(PI * k), sq: 1 - 0.1 * sin(PI * k), laz: mix(2.2, 1.2, k), raz: -mix(2.2, 1.2, k), mo: 1, tl: 0.3 }; }
+    else { o = { hy: -0.07 * bob(b), laz: 1.25, raz: -1.25, lel: -0.5, rel: -0.5, hz: 0.1 * sin(PI * b), nz: 0.15 * sin(PI * b), mo: 0.9, tw: 0.6 * sin(PI * b) }; }
+    return P(o); },
+  moon(b, e) { const turnIn = ss(0, 0.4, b), turn2 = ss(3.8, 4.3, b), out = ss(7.6, 8, b), s = sin(PI * b);
+    const l1 = Math.max(0, -s), l2 = Math.max(0, s);
+    return P({ ry: mix(mix(0, 1.35, turnIn), -1.35, turn2) * (1 - out), x: -0.75 * ss(0.3, 3.9, b) + 0.75 * ss(4.3, 7.9, b),
+      lfz: 0.15 * cos(PI * b), rfz: -0.15 * cos(PI * b), lfy: 0.06 * l1, lfp: 0.9 * l1, rfy: 0.06 * l2, rfp: 0.9 * l2, lfx: 0.18, rfx: -0.18,
+      hy: -0.06 - 0.03 * bob(b), tx: -0.06, nx: 0.08 * bob(b), lax: 0.3 * s, rax: -0.3 * s, lel: -0.9, rel: -0.9, laz: 0.25, raz: -0.25,
+      tw: 0.35 * s, tl: 0.1, mo: 0.35, pu: 0.85, eL: 0.7, eR: 0.7 }); },
+  ballet(b, e) { const k = ss(0, 0.6, b) * (1 - ss(7.4, 8, b));
+    return P({ ry: TAU * 2 * ss(0.6, 7.4, b), hy: -0.02, rfy: 0.42 * k, rfx: -0.12, rfz: 0.16 * k, rfp: 1.0 * k, lfx: mix(0.24, 0.06, k),
+      lax: mix(0.08, -0.6, k), laz: mix(0.3, 2.3, k), lel: -0.7 * k, rax: mix(0.08, -0.6, k), raz: mix(-0.3, -2.3, k), rel: -0.7 * k,
+      hz: 0.05 * k, nz: 0.12 * sin(PI * b / 2), nx: -0.08, tl: 0.6, tw: 0.4 * sin(PI * b), mo: 0.7, hap: k * 0.9, sq: 1 + 0.03 * k }); },
+  kune(b, e) { const t = b * PI;
+    return P({ hz: 0.2 * sin(t), hx: 0.12 * cos(t), hy: -0.1 - 0.05 * sin(2 * t), tz: -0.25 * sin(t + 0.8), tx: 0.1 * cos(t + 0.8), nz: 0.35 * sin(t + 1.6), nx: 0.1 * cos(t + 1.6), ny: 0.2 * sin(t * 0.5),
+      lax: -0.8 + 0.7 * sin(t), laz: 1.2 + 0.6 * sin(t + 1), lel: -1.2 * sin(t + 2) - 0.6, lw: 0.8 * sin(t + 3),
+      rax: -0.8 + 0.7 * sin(t + PI), raz: -1.2 - 0.6 * sin(t + 1 + PI), rel: -1.2 * sin(t + 2 + PI) - 0.6, rw: 0.8 * sin(t + 3 + PI),
+      lfx: 0.3, rfx: -0.3, lfz: 0.1 * sin(t), rfz: -0.1 * sin(t), lfy: 0.06 * Math.max(0, sin(t)), rfy: 0.06 * Math.max(0, -sin(t)),
+      tw: 0.9 * sin(t * 1.5), tl: 0.2, mo: 0.7 + 0.3 * sin(t * 2), eL: 0.55, eR: 0.55, pu: 0.75, lkx: 0.4 * sin(t * 2) }); },
+  pose(b, e) {
+    const k = ss(0, 0.45, b);
+    const Q = P({ ry: 0.32, hz: 0.08, hy: -0.04 + 0.03 * sin(PI * b / 2), tz: -0.1, tx: -0.06, nz: 0.16, ny: -0.12, nx: -0.06,
+      lax: -0.35, laz: 2.35 + 0.06 * sin(PI * b), lay: PI, lel: -0.3, lw: 0.35, rax: -0.6, raz: -1.25, rel: -0.45, rw: -0.5,
+      lfx: 0.09, lfz: 0.02, rfx: -0.16, rfy: 0.46, rfz: 0.24, rfp: -1.15, tw: -0.75 + 0.15 * sin(PI * b / 2), tl: 0.35, mo: 1.05, pu: 1.2 });
+    if (k >= 1) return Q;
+    const S = P({ hy: -0.1, laz: 1.4, raz: -1.4, lel: -0.2, rel: -0.2, rfy: 0.2, mo: 1 });
+    const o = blend(S, Q, k); o.ry = 0.32 - TAU * (1 - k); return o;
+  }
+};
+const MV = {
+  step: ['ぴょこステップ', '左右にぴょこぴょこ。基本のステップ'], punch: ['ねこパンチ', 'ビートに合わせてシュッシュッ'],
+  nyan: ['にゃんにゃんポーズ', 'ねこの手をほっぺの横で'], wave: ['おててウェーブ', '両手を上げてゆらゆら'],
+  spin: ['くるりんスピン', '一回転してキメポーズ'], tail: ['しっぽフリフリ', '背中を向けて、自慢のしっぽ'],
+  maneki: ['まねきねこ', 'おいでおいで、のおまじない'], jump: ['ぴょーんジャンプ', '高く跳んでくるっと着地'],
+  moon: ['ムーンウォーク', 'すべるように後ろへ進む'], ballet: ['つまさきくるくる', '片足で回るバレエ'], kune: ['くねくねダンス', 'ふしぎな動きで会場がざわめく'],
+  pose: ['うりねこポーズ', 'フィナーレのキメポーズ'], gold: ['金色のうりねこ', '瓜模様が金色に光るフィナーレ']
+};
+const RARE = ['moon', 'ballet', 'kune'];
+const hintOf = id => id === 'gold' ? '手拍子でノリを満タンにしてフィナーレを迎えると……？' : RARE.includes(id) ? 'ときどき踊る、ひみつの振り付け' : 'まだ見ていない振り付け';
+const EV = { launch: [[1.25, 'land']], jump: [[2.2, 'land'], [6.2, 'land']], spin: [[1.9, 'spark'], [5.9, 'spark']], maneki: [[1, 'heart'], [3, 'heart'], [5, 'heart'], [7, 'heart']],
+  nyan: [[3, 'heart'], [7, 'heart']], tail: [[2, 'spark'], [4, 'spark']], ballet: [[4, 'spark']], pose: [[0.02, 'finale']], brk: [[0.5, 'heart'], [2.5, 'heart'], [4.5, 'heart'], [6.5, 'heart']] };
+
+const SIT = P({ hy: -0.6, hx: -0.1, tx: 0.14, nx: 0.36, nz: 0.08, lfx: 0.3, lfz: 0.48, lfp: 0.25, rfx: -0.3, rfz: 0.48, rfp: 0.25,
+  lax: -0.5, laz: 0.06, lel: -0.55, rax: -0.5, raz: -0.06, rel: -0.55, tl: -0.95, tw: 0.9, tc: 0.5, eL: 0, eR: 0, mo: 0, el: -0.3, er: -0.3 });
+function sleep(gt) { const p = Object.assign({}, SIT); p.tx += 0.025 * sin(gt * 1.6); p.nx += 0.035 * sin(gt * 0.8 + 1); p.sq = 1 + 0.012 * sin(gt * 1.6); p.tw += 0.06 * sin(gt * 0.5); return p; }
+function buildUp(x) {
+  let p = P({ hy: -0.05 * bob(x * 2) * ss(0, 2, x), nz: 0.12 * sin(PI * x), hz: 0.05 * sin(PI * x), lax: -0.9, laz: 0.3, lel: -1.7, rax: -0.9, raz: -0.3, rel: -1.7, lw: 0.8, rw: 0.8, mo: 0.7, pu: 1.25, tl: 0.5, tw: 0.5 * sin(PI * x) });
+  const c = ss(4.5, 6.5, x);
+  if (c > 0) { const wig = sin(TAU * x * (2 + 2 * ss(5, 7.4, x))) * (1 - ss(7.3, 7.6, x));
+    p = blend(p, P({ hy: -0.3, tx: 0.28, hx: 0.22, nx: -0.22, hw: 0.22 * wig, hz: 0.08 * wig, lax: -0.6, laz: 0.2, lel: -1.2, rax: -0.6, raz: -0.2, rel: -1.2,
+      lfx: 0.3, rfx: -0.3, lfz: 0.08, rfz: 0.08, tl: 0.7, tw: 0.9 * wig, mo: 0.25, pu: 1.35, eL: 0.85, eR: 0.85 }), c); }
+  return p;
+}
+const SEG = {
+  intro(bt, gt) {
+    if (bt < 16) { const p = sleep(gt); p.el += 0.6 * pulse(bt, 9, 0.6); p.er += 0.6 * pulse(bt, 12.5, 0.6); p.tw += 0.4 * pulse(bt, 14, 1.2); return p; }
+    if (bt < 21) { let p = sleep(gt); const w = ss(16.2, 17.2, bt);
+      p.eL = p.eR = w * (1 - pulse(bt, 18.3, 0.35)); p.nx = mix(p.nx, -0.05, ss(16, 17.2, bt)); p.el = p.er = mix(-0.3, 0.15, ss(16, 16.8, bt));
+      const lk = (bt > 17.4 && bt < 19.4) ? sin(PI * (bt - 17.4)) : 0; p.lkx = 0.75 * lk; p.ny = 0.35 * lk; p.mo = 0.15 * w;
+      const up = ss(19.2, 20.6, bt); if (up > 0) p = blend(p, buildUp(bt - 16), up); return p; }
+    return buildUp(bt - 16);
+  },
+  brk(lb) { if (lb < 8) { const s = sin(PI * lb / 2);
+      return P({ ry: 0.22 * sin(PI * lb / 4), hz: 0.08 * s, tz: -0.06 * s, nz: 0.22 * s, hy: -0.03 * bob(lb / 2), lax: -1.0, laz: -0.32, lel: -1.75, lw: 0.4, rax: -1.0, raz: 0.32, rel: -1.75, rw: 0.4,
+        tw: 0.4 * s, tl: 0.3, mo: 0.5, hap: ss(0.5, 1.2, lb) - ss(6.4, 7.2, lb), pu: 1.15 }); }
+    return buildUp(lb - 8); },
+  outro(lb, gt) {
+    const kb = ss(0, 0.8, lb);
+    const B = P({ hx: 0.32 * kb, tx: 0.38 * kb, nx: 0.35 * kb, hy: -0.05 * kb, rax: mix(0.08, -0.75, kb), raz: mix(-0.3, 0.45, kb), rel: mix(-0.35, -1.6, kb), laz: mix(0.3, 1.0, kb), rfz: mix(0.04, -0.12, kb), lfz: 0.1 * kb, hap: kb, mo: mix(0.6, 0.2, kb), tl: 0.5, tw: 0.3 * sin(PI * lb / 2) });
+    const wv = sin(TAU * lb) * (1 - ss(7.6, 8.4, lb)), dn = ss(7.8, 8.8, lb);
+    const W = P({ laz: mix(2.0 + 0.15 * wv, 0.3, dn), lax: mix(-0.45, 0.08, dn), lel: -0.4 + 0.35 * wv, lw: 0.2 * wv, hz: 0.06 * sin(PI * lb), nz: 0.15 * sin(PI * lb), ry: 0.15, mo: 0.95, hap: ss(4.2, 4.6, lb), hy: -0.03 * bob(lb), tw: 0.6 * sin(PI * lb), tl: 0.4 });
+    let p = blend(B, W, ss(3.4, 4.2, lb));
+    const s = sleep(gt);
+    p = blend(p, s, ss(8.4, 10.6, lb));
+    const y = pulse(lb, 10.6, 2.4);
+    if (y > 0) { p.mo = mix(p.mo, 1.35, y); p.eL = p.eR = 0; p.nx -= 0.4 * y; p.laz += 1.7 * y; p.raz -= 1.7 * y; p.lax -= 0.4 * y; p.rax -= 0.4 * y; }
+    return p;
+  }
+};
+
+/* ===== 1回ごとの振り付け表 ===== */
+const SEED = floor(Math.random() * 1e9);
+const GROOVE = ['step', 'punch', 'nyan', 'wave'], SHOW = ['spin', 'tail', 'maneki', 'jump'];
+const SHOTS = { wide: [12.5, 0.1, 1.5, 0.012], med: [8.8, 0.12, 1.7, 0.02], low: [7.6, -0.05, 1.9, 0.015], high: [11, 0.55, 1.3, 0.02], close: [5.8, 0.08, 2.2, 0.01], orbit: [9.5, 0.2, 1.6, 0.09] };
+function makePlan(loop) {
+  const r = rng(SEED + loop * 7919);
+  const sh = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const g = sh(GROOVE), rare = sh(RARE), s = sh(SHOW).map(m => r() < 0.16 ? (rare.pop() || m) : m), fin = sh(GROOVE.concat(SHOW));
+  const segs = [{ s: 0, n: 24, f: 'intro' }, { s: 24, n: 8, f: 'launch', a: g[0], m: r() < 0.5, e: 1 }];
+  for (let i = 1; i < 4; i++) segs.push({ s: 24 + i * 8, n: 8, f: g[i], m: r() < 0.5, e: 1 });
+  for (let i = 0; i < 4; i++) segs.push({ s: 56 + i * 8, n: 8, f: s[i], m: r() < 0.5, e: 1.05 });
+  segs.push({ s: 88, n: 16, f: 'brk' }, { s: 104, n: 8, f: 'launch', a: fin[0], m: r() < 0.5, e: 1.2 }, { s: 112, n: 8, f: fin[1], m: r() < 0.5, e: 1.2 }, { s: 120, n: 8, f: fin[2], m: r() < 0.5, e: 1.2 },
+    { s: 128, n: 8, f: 'pose' }, { s: 136, n: 16, f: 'outro' });
+  const K = ['med', 'orbit', 'low', 'high', 'close', 'wide', 'orbit', 'med'];
+  const cams = []; for (let c = 0; c < 19; c++) cams.push({ k: c === 3 ? 'med' : c === 11 ? 'close' : c === 13 ? 'orbit' : K[floor(r() * K.length)], th: (r() - 0.5) * 1.3, dir: r() < 0.5 ? 1 : -1 });
+  return { loop, segs, cams, gold: false };
+}
+function segAt(plan, bt) { const S = plan.segs; for (let i = S.length - 1; i >= 0; i--) if (bt >= S[i].s) return i; return 0; }
+function segPose(sg, lb, gt) {
+  let p;
+  if (sg.f === 'intro') p = SEG.intro(lb, gt);
+  else if (sg.f === 'brk') p = SEG.brk(lb);
+  else if (sg.f === 'outro') p = SEG.outro(lb, gt);
+  else if (sg.f === 'launch') {
+    if (lb < 1.25) { const k = lb / 1.25, e = sg.e, u = ss(0, 0.2, k);
+      p = P({ y: 1.25 * 4 * k * (1 - k) * e, hy: -0.28 * (1 - ss(0, 0.12, k)) + 0.05 * sin(PI * k), ry: TAU * ss(0.05, 0.9, k), lax: -0.3, rax: -0.3, laz: mix(0.4, 2.25, u), raz: -mix(0.4, 2.25, u), lel: -0.3, rel: -0.3,
+        lfy: 0.22 * sin(PI * k), rfy: 0.22 * sin(PI * k), lfz: 0.12 * sin(PI * k), rfz: 0.12 * sin(PI * k), sq: 1 + 0.1 * sin(PI * k), mo: 1.1, pu: 1.25, tl: 0.6, tw: 0.3 * sin(TAU * k) }); }
+    else { const k = ss(1.25, 2.0, lb); p = blend(P({ hy: -0.22, sq: 0.9, laz: 1.9, raz: -1.9, mo: 1 }), MOVES[sg.a](lb, sg.e), k); }
+    if (sg.m) p = mirror(p);
+  } else { p = MOVES[sg.f](lb, sg.e || 1); if (sg.m) p = mirror(p); }
+  return p;
+}
+function poseAt(plan, bt, gt) {
+  const i = segAt(plan, bt), sg = plan.segs[i], lb = bt - sg.s;
+  let p = segPose(sg, lb, gt);
+  const BL = 0.5;
+  if (i > 0 && lb < BL) { const pv = plan.segs[i - 1]; p = blend(segPose(pv, bt - pv.s, gt), p, ss(0, BL, lb)); }
+  return p;
+}
+
+/* ===== ポーズを体へ ===== */
+const V1 = new T.Vector3(), V2 = new T.Vector3(), V3 = new T.Vector3();
+let cur = null, blinkAt = 2, blinkUntil = 0, pendA = 0, pendV = 0, lastTy = 0;
+function solveLeg(L, fx, fy, fz, fp, hx) {
+  V1.set(fx, ANK + fy, fz); cat.localToWorld(V1); hips.worldToLocal(V1); V1.sub(L.hip.position);
+  const lyz = Math.hypot(V1.x, V1.y), rz = Math.atan2(V1.x, -V1.y);
+  const d = clamp(Math.hypot(lyz, V1.z), 0.15, LA + LB - 0.001), base = -Math.atan2(V1.z, lyz);
+  const al = Math.acos(clamp((LA * LA + d * d - LB * LB) / (2 * LA * d), -1, 1)), be = Math.acos(clamp((LA * LA + LB * LB - d * d) / (2 * LA * LB), -1, 1));
+  L.hip.rotation.set(base - al, 0, rz); L.knee.rotation.x = PI - be; L.foot.rotation.x = -(base - al) - (PI - be) - hx + fp;
+}
+function applyPose(t, dt, gt) {
+  if (!cur) cur = Object.assign({}, t);
+  const k = 1 - Math.exp(-dt * 30);
+  cur = blend(cur, t, k);
+  const p = cur;
+  cat.position.set(p.x, p.y, p.z); cat.rotation.y = p.ry; const sq = p.sq; cat.scale.set(1 / Math.sqrt(sq), sq, 1 / Math.sqrt(sq));
+  hips.position.y = HIPY + p.hy; hips.rotation.set(p.hx, p.hw, p.hz);
+  torso.rotation.set(p.tx, p.ty, p.tz); neck.rotation.set(p.nx, p.ny, p.nz);
+  armL.sh.rotation.set(p.lax, p.lay, p.laz); armL.el.rotation.x = p.lel; armL.wr.rotation.x = p.lw;
+  armR.sh.rotation.set(p.rax, p.ray, p.raz); armR.el.rotation.x = p.rel; armR.wr.rotation.x = p.rw;
+  cat.updateMatrixWorld(true);
+  solveLeg(legL, p.lfx, p.lfy, p.lfz, p.lfp, p.hx); solveLeg(legR, p.rfx, p.rfy, p.rfz, p.rfp, p.hx);
+  // しっぽ：根元から順に遅れて追いかける
+  tailRoot.rotation.x = -1.15 + p.tl * 0.8;
+  let wPrev = p.tw, lPrev = p.tl; const kf = 1 - Math.exp(-dt * 16);
+  tailSegs.forEach((s, i) => { s.w += (wPrev - s.w) * kf; s.l += (lPrev - s.l) * kf; wPrev = s.w; lPrev = s.l;
+    s.g.rotation.x = (i ? 0.2 * p.tc : 0) + 0.05 * s.l + 0.03 * sin(gt * 2 + i * 0.6); s.g.rotation.z = s.w * 0.3; });
+  ears.forEach((e, i) => { const v = i ? p.er : p.el; e.rotation.x = e.userData.base.x - v * 0.5; e.rotation.z = e.userData.base.z * (1 - v * 0.4); });
+  // まばたき
+  if (gt > blinkAt) { blinkUntil = gt + 0.13; blinkAt = gt + 2 + Math.random() * 3.2; }
+  const bl = gt < blinkUntil ? 1 : 0;
+  head.updateMatrixWorld(true); V2.copy(cam.position); head.worldToLocal(V2); V2.sub(HC).normalize();
+  const lx = clamp(V2.x * 1.1, -0.7, 0.7) + p.lkx, ly = clamp(V2.y * 1.1, -0.5, 0.5) + p.lky;
+  eyes.forEach((e, i) => { const u = e.material.uniforms; u.uOpen.value = (i ? p.eR : p.eL) * (p.hap > 0.5 ? 1 : 1 - bl); u.uHappy.value = p.hap; u.uPupil.value = p.pu; u.uLook.value.set(clamp(lx, -0.8, 0.8), clamp(ly, -0.6, 0.6)); u.uGold.value = FU.uGold.value; });
+  mouth.material.uniforms.uOpen.value = p.mo;
+  // ペンダントのゆれ
+  const tyv = (p.ty + p.ry - lastTy) / Math.max(dt, 1e-3); lastTy = p.ty + p.ry;
+  pendV += (-pendA * 60 - pendV * 6 - clamp(tyv, -20, 20) * 0.6 + (p.hy + p.y) * 0) * dt; pendA += pendV * dt; pendA = clamp(pendA, -0.6, 0.6);
+  pend.rotation.z = pendA; pend.rotation.x = -0.35 + 0.03 * sin(gt * 1.3);
+}
+function updFurFlow(dt) {
+  const k = 1 - Math.exp(-dt * 8);
+  for (const m of furMeshes) { m.getWorldPosition(V1); const u = m.material.uniforms.uFlow.value;
+    if (m.userData.has && dt > 0) { V2.subVectors(V1, m.userData.prev).multiplyScalar(-0.09 / dt); if (V2.length() > 0.9) V2.setLength(0.9); u.lerp(V2, k); }
+    m.userData.prev.copy(V1); m.userData.has = true; }
+}
+
+/* ===== 音（Web Audioですべて合成） ===== */
+let AC = null, OUT, MUS, PUMP, DRM, REV, DLY, NOISE;
+const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+function audioInit() {
+  const C = window.AudioContext || window.webkitAudioContext; if (!C) return false;
+  try { AC = new C(); } catch (e) { AC = null; return false; }
+  OUT = AC.createGain(); OUT.gain.value = 0.9;
+  const comp = AC.createDynamicsCompressor(); comp.threshold.value = -12; comp.knee.value = 8; comp.ratio.value = 4; comp.attack.value = 0.004; comp.release.value = 0.2;
+  OUT.connect(comp); comp.connect(AC.destination);
+  MUS = AC.createGain(); MUS.gain.value = 0.75; MUS.connect(OUT);
+  PUMP = AC.createGain(); PUMP.connect(MUS);
+  DRM = AC.createGain(); DRM.gain.value = 0.85; DRM.connect(OUT);
+  const n = AC.sampleRate * 2.6, ir = AC.createBuffer(2, n, AC.sampleRate);
+  for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2.4); }
+  REV = AC.createConvolver(); REV.buffer = ir; const rg = AC.createGain(); rg.gain.value = 0.45; REV.connect(rg); rg.connect(OUT);
+  DLY = AC.createDelay(1); DLY.delayTime.value = SPB * 0.75; const fb = AC.createGain(); fb.gain.value = 0.3; const dl = AC.createBiquadFilter(); dl.type = 'lowpass'; dl.frequency.value = 2600;
+  DLY.connect(dl); dl.connect(fb); fb.connect(DLY); const dg = AC.createGain(); dg.gain.value = 0.3; dl.connect(dg); dg.connect(MUS);
+  NOISE = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate); const nd = NOISE.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+  return true;
+}
+function send(node, dest, amt) { const g = AC.createGain(); g.gain.value = amt; node.connect(g); g.connect(dest); }
+function osc(type, f, t, end) { const o = AC.createOscillator(); o.type = type; o.frequency.value = f; o.start(t); o.stop(end); return o; }
+function noiseSrc(t, end) { const n = AC.createBufferSource(); n.buffer = NOISE; n.start(t, Math.random() * 1.2); n.stop(end); return n; }
+function piano(t, m, v, len) {
+  const f = mtof(m), g = AC.createGain(), lp = AC.createBiquadFilter(); lp.type = 'lowpass';
+  lp.frequency.setValueAtTime(Math.min(15000, f * (5 + 10 * v)), t); lp.frequency.exponentialRampToValueAtTime(Math.max(f * 1.6, 220), t + Math.max(0.3, len * 0.9));
+  g.connect(lp); lp.connect(MUS); send(lp, REV, 0.4);
+  const dec = 2.4 * Math.pow(262 / f, 0.45);
+  [[1, 1], [2, 0.5], [3, 0.26], [4, 0.15], [5, 0.08], [6, 0.05], [8, 0.02]].forEach(([h, a], i) => {
+    const end = t + Math.min(len, dec / Math.sqrt(h)), A = a * v * 0.22, og = AC.createGain();
+    og.gain.setValueAtTime(0.0001, t); og.gain.linearRampToValueAtTime(A, t + 0.004);
+    og.gain.exponentialRampToValueAtTime(A * 0.35, Math.min(end - 0.01, t + 0.006 + dec * 0.1 / h)); og.gain.exponentialRampToValueAtTime(0.0001, end);
+    const o = osc('sine', f * h * Math.sqrt(1 + 0.00035 * h * h), t, end + 0.05); o.connect(og); og.connect(g);
+    if (!i) { const o2 = osc('sine', f * 1.0013, t, end + 0.05); const g2 = AC.createGain(); g2.gain.value = 0.45; o2.connect(g2); g2.connect(og); }
+  });
+  const ns = noiseSrc(t, t + 0.04), nb = AC.createBiquadFilter(); nb.type = 'bandpass'; nb.frequency.value = Math.min(f * 3, 6000); nb.Q.value = 1.2;
+  const ng = AC.createGain(); ng.gain.setValueAtTime(0.05 * v, t); ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.03); ns.connect(nb); nb.connect(ng); ng.connect(g);
+}
+function orgel(t, m, v) {
+  const f = mtof(m), g = AC.createGain(); g.connect(MUS); send(g, REV, 0.6);
+  [[1, 1, 1.7], [2, 0.22, 0.7], [3, 0.1, 0.35], [5.4, 0.08, 0.16]].forEach(([h, a, d]) => { const og = AC.createGain();
+    og.gain.setValueAtTime(0.0001, t); og.gain.linearRampToValueAtTime(a * v * 0.12, t + 0.002); og.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    const o = osc('sine', f * h, t, t + d + 0.05); o.connect(og); og.connect(g); });
+}
+function pump(t) { const p = PUMP.gain; p.cancelScheduledValues(t); p.setValueAtTime(0.32, t); p.linearRampToValueAtTime(1, t + SPB * 0.55); }
+function kick(t, v = 1) {
+  const o = osc('sine', 155, t, t + 0.46), g = AC.createGain(); o.frequency.setValueAtTime(155, t); o.frequency.exponentialRampToValueAtTime(48, t + 0.11);
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.95 * v, t + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.42); o.connect(g); g.connect(DRM);
+  const n = noiseSrc(t, t + 0.02), hp = AC.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 2500; const ng = AC.createGain(); ng.gain.setValueAtTime(0.18 * v, t); ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.012);
+  n.connect(hp); hp.connect(ng); ng.connect(DRM); pump(t);
+}
+function clap(t, v = 1) {
+  const n = noiseSrc(t, t + 0.26), bp = AC.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1500; bp.Q.value = 0.9; const g = AC.createGain();
+  g.gain.setValueAtTime(0.0001, t); for (let i = 0; i < 3; i++) { const ti = t + i * 0.011; g.gain.setValueAtTime(0.6 * v, ti); g.gain.exponentialRampToValueAtTime(0.07 * v, ti + 0.009); }
+  g.gain.setValueAtTime(0.45 * v, t + 0.034); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+  n.connect(bp); bp.connect(g); g.connect(DRM); send(g, REV, 0.25);
+}
+function hat(t, v = 0.5, open = false) {
+  const d = open ? 0.24 : 0.045, n = noiseSrc(t, t + d + 0.02), hp = AC.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 7500; const g = AC.createGain();
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.22 * v, t + 0.002); g.gain.exponentialRampToValueAtTime(0.0001, t + d); n.connect(hp); hp.connect(g); g.connect(DRM);
+}
+function crash(t, v = 1) {
+  const n = noiseSrc(t, t + 2), hp = AC.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 4500; const g = AC.createGain();
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.2 * v, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.8); n.connect(hp); hp.connect(g); g.connect(DRM); send(g, REV, 0.3);
+}
+function impact(t) { const o = osc('sine', 75, t, t + 1.3), g = AC.createGain(); o.frequency.setValueAtTime(75, t); o.frequency.exponentialRampToValueAtTime(30, t + 1.1); g.gain.setValueAtTime(0.55, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.2); o.connect(g); g.connect(DRM); }
+function bass(t, m, len = 0.2) {
+  const f = mtof(m), g = AC.createGain(), lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 3;
+  lp.frequency.setValueAtTime(900, t); lp.frequency.exponentialRampToValueAtTime(200, t + len);
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.32, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+  const o = osc('sawtooth', f, t, t + len + 0.02), s = osc('sine', f, t, t + len + 0.02); o.connect(lp); lp.connect(g); const sg = AC.createGain(); sg.gain.value = 0.6; s.connect(sg); sg.connect(g); g.connect(PUMP);
+}
+function stab(t, ns, v = 0.5, len = 0.2) {
+  const g = AC.createGain(), lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 1; lp.frequency.setValueAtTime(3200, t); lp.frequency.exponentialRampToValueAtTime(900, t + len);
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.034 * v, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+  lp.connect(g); g.connect(PUMP); send(g, REV, 0.25);
+  ns.forEach(m => [-11, 0, 11].forEach(dt => { const o = osc('sawtooth', mtof(m), t, t + len + 0.02); o.detune.value = dt; o.connect(lp); }));
+}
+function pad(t, ns, len) {
+  const g = AC.createGain(), lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1300;
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.028, t + 0.35); g.gain.setValueAtTime(0.028, t + len - 0.3); g.gain.linearRampToValueAtTime(0.0001, t + len + 0.4);
+  lp.connect(g); g.connect(PUMP); send(g, REV, 0.5);
+  ns.forEach(m => [-7, 7].forEach(dt => { const o = osc('sawtooth', mtof(m), t, t + len + 0.5); o.detune.value = dt; o.connect(lp); }));
+}
+function lead(t, m, len, v = 1) {
+  const f = mtof(m), g = AC.createGain(), lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3400; lp.Q.value = 1.5;
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.11 * v, t + 0.012); g.gain.exponentialRampToValueAtTime(0.07 * v, t + 0.15); g.gain.setValueAtTime(0.07 * v, t + len); g.gain.exponentialRampToValueAtTime(0.0001, t + len + 0.12);
+  const o1 = osc('square', f, t, t + len + 0.15), o2 = osc('sawtooth', f, t, t + len + 0.15); o2.detune.value = 6;
+  const lfo = osc('sine', 5.6, t, t + len + 0.15), lg = AC.createGain(); lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(len > 0.3 ? 9 : 0, t + Math.min(len, 0.4)); lfo.connect(lg); lg.connect(o1.detune); lg.connect(o2.detune);
+  const g2 = AC.createGain(); g2.gain.value = 0.6; o1.connect(lp); o2.connect(g2); g2.connect(lp); lp.connect(g); g.connect(MUS); send(g, DLY, 0.5); send(g, REV, 0.25);
+}
+function pluck(t, m, v = 0.4) {
+  const g = AC.createGain(), lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(4000, t); lp.frequency.exponentialRampToValueAtTime(500, t + 0.18);
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.09 * v, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+  const o = osc('sawtooth', mtof(m), t, t + 0.25); o.connect(lp); lp.connect(g); g.connect(PUMP); send(g, DLY, 0.45);
+}
+function riser(t, dur) {
+  const n = AC.createBufferSource(); n.buffer = NOISE; n.loop = true; n.start(t); n.stop(t + dur);
+  const bp = AC.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 3; bp.frequency.setValueAtTime(300, t); bp.frequency.exponentialRampToValueAtTime(7000, t + dur);
+  const g = AC.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.22, t + dur - 0.02); g.gain.linearRampToValueAtTime(0, t + dur);
+  n.connect(bp); bp.connect(g); g.connect(OUT); send(g, REV, 0.3);
+}
+const PROG = { F: [5, 9, 12, 16], G: [7, 11, 14, 17], Em: [4, 7, 11, 14], Am: [9, 12, 16, 19], Dm: [2, 5, 9, 12], C: [0, 4, 7, 11], Gs: [7, 12, 14, 17], Ab7: [8, 12, 15, 18] };
+const CH = ['F', 'G', 'Em', 'Am', 'F', 'Gs', 'F', 'G', 'Em', 'Am', 'F', 'G', 'Em', 'Am', 'Dm', 'G', 'C', 'Am', 'Dm', 'G', 'C', 'Am', 'F', 'Em', 'F', 'Ab7', 'F', 'G', 'Em', 'Am', 'F', 'G', 'F', 'C', 'F', 'G', 'C', 'C'];
+const HOOK = [[84, 0, 81, 0, 79, 81, 0, 77], [79, 0, 0, 74, 79, 0, 81, 83], [84, 0, 83, 0, 79, 0, 76, 79], [81, 0, 0, 0, 76, 0, 79, 81], [84, 0, 81, 0, 79, 81, 0, 84], [86, 0, 84, 0, 83, 0, 79, 0], [88, 0, 86, 84, 0, 83, 0, 84], [81, 0, 0, 0, 0, 0, 0, 0]];
+const FIN = [[81, 0, 84, 0, 88, 0, 86, 0], [84, 0, 0, 0, 0, 0, 0, 0]];
+const ARP = [0, 1, 2, 3, 2, 1, 2, 3];
+function mel(bar) { if (bar >= 6 && bar < 14) return HOOK[bar - 6]; if (bar >= 26 && bar < 32) return HOOK[bar - 26]; if (bar >= 32 && bar < 34) return FIN[bar - 32]; return null; }
+function sched(step, t) {
+  const s = step % STEPS, bar = s >> 4, st = s & 15, beat = st >> 2, q = st & 3, e8 = st >> 1;
+  const key = bar >= 26 ? 1 : 0, ch = PROG[CH[bar]].map(n => n + key), root = ch[0];
+  const drop = (bar >= 6 && bar < 22) || (bar >= 26 && bar < 33);
+  if (bar < 4) {
+    if (!(st & 1)) piano(t, 60 + ch[ARP[e8]], 0.2 + 0.035 * bar + (e8 ? 0 : 0.05), SPB * 4);
+    if (st === 0) piano(t, 36 + root, 0.3, BAR * 1.6);
+    if (bar >= 2 && !(st & 3)) { const n = HOOK[bar - 2][e8]; if (n) orgel(t, n, 0.42); }
+  } else if (bar < 6 || (bar >= 24 && bar < 26)) {
+    const b2 = bar < 6 ? bar - 4 : bar - 24, pos = b2 * 16 + st;
+    if (st === 0 && b2 === 0) riser(t, BAR * 2 - SPB);
+    if (pos < 28 && !(st & 1)) { const v = 0.15 + 0.4 * pos / 28; ch.forEach(n => piano(t, 48 + n, v * 0.7, SPB * 0.45)); piano(t, 72 + root - (root > 6 ? 12 : 0), v, SPB * 0.45); }
+    if (b2 === 0 && !(st & 3)) { clap(t, 0.3 + 0.1 * beat); kick(t, 0.5); }
+    if (b2 === 1 && ((beat < 2 && !(st & 1)) || beat === 2)) { clap(t, 0.5 + 0.03 * st); if (!(st & 3)) kick(t, 0.6); }
+  } else if (drop) {
+    if (q === 0) kick(t);
+    if (st === 4 || st === 12) clap(t, 0.9);
+    if (q === 2) { hat(t, 0.55); bass(t, 36 + root + (bar >= 26 && st === 14 ? 12 : 0), 0.2); }
+    if (bar >= 14 && (q & 1)) hat(t, 0.18);
+    if (bar >= 14 && st === 14) hat(t, 0.3, true);
+    const pat = bar < 14 ? [3, 6, 10, 13] : [0, 3, 6, 8, 11, 14];
+    if (pat.includes(st)) stab(t, ch.map(n => 60 + n), bar < 14 ? 0.55 : 0.7, 0.19);
+    if (st === 0 && (bar === 6 || bar === 10 || bar === 14 || bar === 18 || bar === 26 || bar === 30 || bar === 32)) { crash(t); if (bar === 6 || bar === 26 || bar === 32) impact(t); }
+    if (bar >= 26 && st === 0) pad(t, ch.map(n => 60 + n), BAR);
+    const M = mel(bar);
+    if (M && !(st & 1) && M[e8]) { let z = 0; for (let j = e8 + 1; j < 8 && !M[j]; j++) z++; const len = Math.min(1.8, (1 + z) * SPB / 2 * 0.92);
+      lead(t, M[e8] + key, len, 1); if (bar >= 26) lead(t, M[e8] + key - 12, len, 0.45); }
+    if (bar >= 14 && bar < 22) pluck(t, 72 + ch[[0, 1, 2, 3, 1, 2, 3, 0][st & 7]] + (st >= 8 ? 12 : 0), 0.38);
+  } else if (bar >= 22 && bar < 24) {
+    if (st === 0) pad(t, ch.map(n => 60 + n), BAR);
+    if (!(st & 1)) piano(t, 60 + ch[ARP[e8]], 0.16, SPB * 3);
+    if (!(st & 3)) { const n = HOOK[bar - 18][e8]; if (n) piano(t, n, 0.42, SPB * 3); }
+    if (bar === 23 && q === 2) hat(t, 0.2);
+  } else if (bar === 33) {
+    if (st === 0) { kick(t); crash(t, 1.2); stab(t, ch.map(n => 60 + n), 1, 1.6); ch.forEach(n => piano(t, 48 + n, 0.5, BAR * 2)); piano(t, 36 + root, 0.5, BAR * 2); lead(t, 84 + key, 1.7, 1); }
+    if (st < 8 && !(st & 1)) orgel(t + 0.05, 72 + key + [0, 4, 7, 11, 12, 16, 19, 24][st >> 0 & 7], 0.5);
+  } else if (bar >= 34) {
+    const ob = bar - 34;
+    if (ob < 2 && !(st & 1)) piano(t, 60 + ch[ARP[e8]], 0.22 - 0.04 * ob, SPB * 4);
+    if (ob < 2 && st === 0) piano(t, 36 + root, 0.28, BAR * 1.6);
+    if (ob < 3 && !(st & 3)) { const n = HOOK[ob][e8]; if (n) orgel(t, n + key, 0.32 - 0.07 * ob); }
+    if (ob === 2 && st === 0) { ch.forEach(n => piano(t, 60 + n, 0.2, BAR * 2)); piano(t, 36 + root, 0.28, BAR * 2); }
+  }
+}
+
+/* ===== 時計とステージの進行 ===== */
+let frozen = null, started = false, paused = false, muted = false, songT0 = 0, nextStep = 0, fbClock = 0, fbLast = performance.now() / 1000;
+const lat = () => AC ? (AC.outputLatency || AC.baseLatency || 0) : 0;
+function clock() { if (AC) return AC.currentTime; const n = performance.now() / 1000; if (!paused) fbClock += n - fbLast; fbLast = n; return fbClock; }
+setInterval(() => {
+  if (!started || !AC || paused) return;
+  const horizon = AC.currentTime + 0.14;
+  while (songT0 + nextStep * STEP < horizon) { const t = songT0 + nextStep * STEP; if (t > AC.currentTime - 0.02) sched(nextStep, t); nextStep++; }
+}, 25);
+let plan = makePlan(0), curLoop = 0, lastBt = 0, lastSeg = -1, nori = 0, flash = 0, beatP = 0, totalLoops = store.get('loops', 0);
+const found = new Set(store.get('found', []));
+function markFound(id) { if (!started || found.has(id)) return false; found.add(id); store.set('found', [...found]); renderBook(); return true; }
+
+/* ===== 画面の表示 ===== */
+const toastEl = $('#toast'); let toastT = 0;
+function toast(html, gold = false) { toastEl.innerHTML = html; toastEl.classList.toggle('gold', gold); toastEl.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('show'), 2300); }
+function popText(x, y, txt, cls) { const d = document.createElement('div'); d.className = 'pop ' + cls; d.textContent = txt; d.style.left = x + 'px'; d.style.top = y + 'px'; document.body.appendChild(d); setTimeout(() => d.remove(), 850); }
+function renderBook() {
+  const ids = Object.keys(MV);
+  $('#bookCnt').textContent = `${ids.length}こ中 ${ids.filter(i => found.has(i)).length}こ 発見`;
+  $('#bookList').innerHTML = ids.map(id => found.has(id) ? `<li class="on"><b>${MV[id][0]}</b><span>${MV[id][1]}</span></li>` : `<li><b>？？？</b><span>${hintOf(id)}</span></li>`).join('');
+  $('#bookStat').textContent = `これまでに見たステージ：${totalLoops}回`;
+}
+function loopLabel() { $('#loopLbl').textContent = started ? `${curLoop + 1}回目のステージ（通算${totalLoops}回）` : 'うりねこはまだ夢の中'; }
+renderBook(); loopLabel();
+if (totalLoops > 0) $('#noteLbl').textContent = `前回までに ${totalLoops} 回ステージを見ています。図鑑は ${found.size}/${Object.keys(MV).length}。`;
+
+/* ===== 演出 ===== */
+const catCenter = () => { V1.set(0, 1.4, 0); return cat.localToWorld(V1).clone(); };
+function doFlash() { if (reduce) return; const f = $('#flash'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); }
+function fxEvent(type) {
+  const c = catCenter();
+  if (type === 'land') { burst(c.x, 0.1, c.z, 36, 3.2, [COL.gold, COL.white, COL.blue], 0, 0.14, 1.1, 2); shake = Math.max(shake, 0.35); }
+  else if (type === 'spark') burst(c.x, c.y + 0.6, c.z, 26, 2.6, [COL.gold, COL.white], 0, 0.13, 1.2, 0.6);
+  else if (type === 'heart') for (let i = 0; i < 3; i++) emit(c.x + rnd(-0.6, 0.6), c.y + 1.4, c.z + 0.3, rnd(-0.3, 0.3), rnd(0.6, 1.1), rnd(-0.1, 0.3), 2.2, rnd(0.18, 0.28), COL.pink, 2, -0.1);
+  else if (type === 'finale') {
+    plan.gold = nori >= 0.999 || (curLoop + 1) % 7 === 0; FU.uGold.value = 0;
+    const cols = plan.gold ? [COL.gold, COL.gold, COL.white] : [COL.gold, COL.white, COL.blue, COL.violet];
+    burst(c.x, c.y + 0.4, c.z, 220, 6.5, cols, 0, 0.2, 2.2, 1.4); burst(c.x, 0.4, c.z, 30, 3.5, [COL.blue, COL.violet], 1, 0.3, 2.4, -0.2);
+    shake = Math.max(shake, 0.6); doFlash(); markFound('pose');
+    if (plan.gold) { const isNew = markFound('gold'); toast(`金色のうりねこ${isNew ? '<em>NEW</em>' : ''}`, true); if (AC && started) for (let i = 0; i < 10; i++) orgel(AC.currentTime + 0.08 + i * 0.06, 84 + [0, 4, 7, 12, 16, 19, 24, 28, 31, 36][i], 0.45); }
+    else toast(`うりねこポーズ${found.has('pose') && totalLoops > 1 ? '' : ''}`);
+  }
+}
+function onBeat(n) {
+  beatP = 1;
+  const c = catCenter();
+  if (n === 24 || n === 104) { burst(c.x, c.y, c.z, 160, 7, [COL.gold, COL.white, COL.blue, COL.violet], 0, 0.18, 1.8, 1.4); for (let i = 0; i < 18; i++) { const a = rnd(0, TAU); emit(cos(a) * 2.6, 0.2, sin(a) * 2.6, cos(a) * 1.4, rnd(1, 2.2), sin(a) * 1.4, 2.2, 0.3, COL.blue, 1, 0.3); } shake = 0.8; doFlash(); }
+  if (n === 132) { burst(c.x, c.y + 0.5, c.z, 90, 4.5, plan.gold ? [COL.gold, COL.white] : [COL.gold, COL.white, COL.violet], 0, 0.16, 2, 1); shake = Math.max(shake, 0.4); }
+  if (inDrop(n)) { if (n % 2 === 0) for (let i = 0; i < 2; i++) { const a = rnd(0, TAU), r = rnd(2.4, 3.3); emit(cos(a) * r, rnd(0.15, 0.6), sin(a) * r, 0, rnd(0.35, 0.6), 0, 2.6, rnd(0.22, 0.32), COL.blue, 1, -0.02); }
+    if (n % 4 === 0) for (let i = 0; i < 24; i++) { const a = i / 24 * TAU; emit(cos(a) * 2.6, 0.08, sin(a) * 2.6, cos(a) * 0.6, rnd(0.8, 1.6), sin(a) * 0.6, 1.2, 0.12, COL.gold, 0, 0.5); } }
+  else if (n < 16 || n >= 140) { if (n % 4 === 1) emit(c.x + rnd(-2, 2), rnd(0.5, 2.5), c.z + rnd(-1, 1), 0, 0.15, 0, 3.5, 0.12, COL.blue, 3, -0.02); }
+  if (plan.gold && n >= 128 && n < 140) for (let i = 0; i < 10; i++) emit(rnd(-3, 3), rnd(4, 6), rnd(-2, 2), 0, rnd(-0.8, -0.3), 0, 3, rnd(0.1, 0.18), COL.gold, 0, 0.2);
+}
+
+/* ===== カメラ ===== */
+const man = { on: false, th: 0.25, ph: 0.15, d: 9.5 };
+let shake = 0; const tgt = new T.Vector3(0, 1.6, 0);
+function shot(bt) {
+  const c = Math.min(18, floor(bt / 8)), cs = plan.cams[c], lb = bt - c * 8, S = SHOTS[cs.k];
+  let d = S[0], ph = S[1], ty = S[2], th = cs.th + S[3] * lb * cs.dir;
+  if (bt < 16) { d = mix(13.5, 10, ss(0, 16, bt)); ph = 0.1; ty = 1.3; th = plan.cams[0].th * 0.4 + 0.01 * bt; }
+  else if (bt < 24) { const k = ss(16, 23.4, bt); d = mix(10, 5.6, k); ty = mix(1.3, 2.1, k); ph = mix(0.1, 0.06, k); th = plan.cams[0].th * 0.3; }
+  else if (bt >= 96 && bt < 104) { const k = ss(96, 103.4, bt); d = mix(8.2, 5.4, k); ty = mix(1.7, 2.1, k); ph = 0.08; th = cs.th * 0.5; }
+  else if (bt >= 128 && bt < 136) { d = mix(8.4, 7.2, ss(128, 136, bt)); ph = -0.03; ty = 1.85; th = -0.2 + 0.02 * (bt - 128); }
+  else if (bt >= 136) { const k = ss(136, 152, bt); d = mix(9, 13.5, k); ty = mix(1.7, 1.3, k); ph = mix(0.14, 0.1, k); th = plan.cams[0].th * 0.4 + 0.01 * (bt - 152) * 0; }
+  return { th, ph, d, ty };
+}
+function updCam(bt, dt) {
+  const s = man.on ? { th: man.th, ph: man.ph, d: man.d, ty: 1.7 } : shot(bt);
+  const fit = clamp(0.95 / cam.aspect, 1, 1.8), d = s.d * fit;
+  const kf = 1 - Math.exp(-dt * 4);
+  tgt.x += (cat.position.x * 0.6 - tgt.x) * kf; tgt.z += (cat.position.z * 0.6 - tgt.z) * kf; tgt.y = s.ty + cat.position.y * 0.35 - (fit - 1) * 0.35;
+  cam.position.set(tgt.x + d * sin(s.th) * cos(s.ph), Math.max(0.35, tgt.y + d * sin(s.ph)), tgt.z + d * cos(s.th) * cos(s.ph));
+  if (shake > 0.001 && !reduce) { cam.position.x += (Math.random() - 0.5) * shake * 0.22; cam.position.y += (Math.random() - 0.5) * shake * 0.22; }
+  shake *= Math.exp(-dt * 7);
+  cam.lookAt(tgt);
+}
+
+/* ===== 1フレームごとの更新 ===== */
+let lastT = performance.now() / 1000, ftAcc = 0, ftN = 0, startedAt = 0;
+const progEl = $('#prog'), noriEl = $('#nori'), noriPct = $('#noriPct'), noriBox = $('#noriBox');
+function songPos() { if (frozen !== null) return frozen; return started ? clock() - songT0 - lat() : (performance.now() / 1000) % (BAR * 3); }
+function frame() {
+  requestAnimationFrame(frame);
+  const now = performance.now() / 1000, dt = clamp(now - lastT, 0, 0.1); lastT = now;
+  const sp = Math.max(0, songPos()), loop = floor(sp / SONG), ts = sp - loop * SONG, bt = ts / SPB, gt = sp;
+  if (started && loop !== curLoop) {
+    curLoop = loop; plan = makePlan(loop); lastSeg = -1; nori = 0; totalLoops++; store.set('loops', totalLoops); loopLabel(); renderBook(); FU.uGold.value = 0;
+  }
+  if (bt < lastBt) lastBt = bt;
+  // 拍・区切りのイベント
+  if (started && !paused) {
+    for (let n = floor(lastBt) + 1; n <= floor(bt); n++) onBeat(n);
+    const si = segAt(plan, bt), sg = plan.segs[si];
+    if (si !== lastSeg) { lastSeg = si; const id = sg.f === 'launch' ? sg.a : sg.f;
+      if (MV[id] && id !== 'pose') { const isNew = markFound(id); toast(`${MV[id][0]}${isNew ? '<em>NEW</em>' : ''}`); } }
+    const ev = EV[sg.f]; if (ev) { const a = lastBt - sg.s, b = bt - sg.s; for (const [at, ty] of ev) if (a < at && b >= at) fxEvent(ty); }
+  }
+  lastBt = bt;
+  const e = energy(bt), drop = inDrop(bt);
+  // うりねこ
+  applyPose(poseAt(plan, bt, gt), dt, gt);
+  updFurFlow(dt);
+  // ステージ
+  FU.uTime.value = gt;
+  const goldT = plan.gold && bt >= 128 ? ss(128, 129, bt) * (1 - ss(148, 152, bt)) : 0; FU.uGold.value = goldT;
+  beatP *= Math.exp(-dt * 6);
+  const bp = drop ? beatP : beatP * 0.2;
+  dome.position.copy(cam.position); dome.material.uniforms.uTime.value = now; dome.material.uniforms.uE.value = e;
+  circle.material.uniforms.uTime.value = gt; circle.material.uniforms.uRev.value = started ? ss(12, 23, bt) : 0;
+  circle.material.uniforms.uInt.value = (0.35 + 0.55 * Math.min(e, 1.1)) * (1 - 0.8 * ss(146, 151.5, bt)); circle.material.uniforms.uPulse.value = bp; circle.material.uniforms.uGold.value = goldT;
+  floorM.material.uniforms.uSpot.value = 0.45 + 0.35 * Math.min(1, e); floorM.material.uniforms.uE.value = e; floorM.material.uniforms.uPulse.value = bp;
+  spot.material.uniforms.uInt.value = 0.06 + 0.07 * Math.min(1, e) + 0.05 * bp;
+  beams.forEach((m, i) => { m.rotation.z = 0.35 * sin(gt * 0.4 + m.userData.ph) * (0.5 + 0.5 * e) + (m.userData.x > 0 ? 0.15 : -0.15); m.material.uniforms.uInt.value = (0.04 + 0.12 * e) * (0.7 + 0.6 * (drop ? hit(bt + i * 0.25, 3) : 0.5)); });
+  backGlow.quaternion.copy(cam.quaternion); backGlow.material.uniforms.uInt.value = 0.25 + 0.2 * e + 0.15 * bp + 0.4 * goldT; backGlow.material.uniforms.uCol.value.setRGB(mix(0.35, 0.6, goldT), mix(0.27, 0.45, goldT), mix(0.78, 0.25, goldT));
+  pend.children[1].getWorldPosition(V1); gemGlow.position.copy(V1); gemGlow.quaternion.copy(cam.quaternion); gemGlow.material.uniforms.uInt.value = 0.45 + 0.4 * bp + 0.2 * sin(gt * 3);
+  // 鬼火
+  const sp2 = 0.35 + 0.55 * Math.min(1, e); headM.getWorldPosition(V2);
+  wisps.forEach((w, i) => {
+    const a = gt * sp2 + i * TAU / 3, R2 = 2.95 + 0.3 * sin(gt * 0.7 + i) + (bt >= 128 && bt < 136 ? 0.3 : 0);
+    w.position.set(cos(a) * R2, 1.7 + 0.55 * sin(gt * 0.9 + i * 2.1) + (drop ? 0.2 * hit(bt, 4) : 0) + (bt >= 128 && bt < 136 ? 0.8 : 0), sin(a) * R2 * 0.8 - 0.2);
+    w.quaternion.copy(cam.quaternion);
+    V1.subVectors(w.position, cam.position); V3.subVectors(V2, cam.position); const dw = V1.length(), dh = V3.length();
+    const ang = Math.acos(clamp(V1.dot(V3) / (dw * dh), -1, 1)), occ = dw < dh ? ss(0.12, 0.32, ang) : 1;
+    const s = (1 + 0.25 * bp) * mix(0.6, 1, occ); w.scale.set(s, s, s);
+    w.material.uniforms.uTime.value = gt; w.material.uniforms.uPow.value = (0.85 + 0.4 * bp) * mix(0.08, 1, occ);
+    FU.uWisp.value[i].copy(w.position); wispL[i].position.copy(w.position);
+    if (Math.random() < dt * 10) emit(w.position.x, w.position.y - 0.1, w.position.z, rnd(-0.1, 0.1), rnd(-0.2, 0.1), rnd(-0.1, 0.1), 0.8, 0.07, COL.blue, 3, -0.1);
+  });
+  FU.uWispI.value = 0.8 + 0.6 * bp;
+  // 光の輪
+  const ri = ss(0.3, 0.8, e) * (bt >= 146 ? 1 - ss(146, 150, bt) : 1);
+  rings.forEach((r, i) => { r.piv.rotation.z += dt * r.sp * (0.4 + 1.6 * e) * (1 + 2 * bp); r.m.material.uniforms.uInt.value = ri * (0.6 + 0.5 * bp); r.m.material.uniforms.uTime.value = gt;
+    r.m.material.uniforms.uCol.value.setRGB(...(goldT > 0.5 ? [1, 0.8, 0.35] : [[0.49, 0.42, 1], [0.37, 0.6, 1], [0.69, 0.49, 1]][i])); const sc = 1 + 0.05 * bp; r.piv.scale.set(sc, sc, sc); });
+  ringGrp.rotation.y += dt * 0.25;
+  // 影
+  shadow.position.x = cat.position.x; shadow.position.z = cat.position.z; const hgt = cat.position.y; shadow.scale.setScalar(1 + hgt * 0.3); shadow.material.uniforms.uA.value = 0.55 / (1 + hgt * 1.5);
+  // 寝息
+  const zz = !started ? 1 : bt < 16 ? 1 - ss(15, 16.5, bt) : ss(147, 149, bt);
+  headM.getWorldPosition(V2);
+  zs.forEach((s, i) => { const ph = fr(gt * 0.32 + i / 3); s.position.set(V2.x + 0.55 + ph * 0.5, V2.y + 0.55 + ph * 1.1, V2.z + 0.1); s.scale.setScalar(0.22 + ph * 0.25); s.material.opacity = zz * sin(PI * ph) * 0.85; });
+  // 粒子
+  stepParticles(paused ? 0 : dt);
+  pMat.uniforms.uPR.value = R.getPixelRatio(); amb.material.uniforms.uPR.value = R.getPixelRatio(); amb.material.uniforms.uTime.value = now; amb.material.uniforms.uE.value = e;
+  // ノリ
+  if (!paused) nori = Math.max(0, nori - dt * (drop ? 0.008 : 0.004));
+  noriEl.style.width = (nori * 100).toFixed(1) + '%'; noriPct.textContent = `ノリ ${Math.round(nori * 100)}%`; noriBox.classList.toggle('full', nori >= 0.999);
+  progEl.style.width = (ts / SONG * 100).toFixed(2) + '%';
+  updCam(bt, dt);
+  R.render(scene, cam);
+  // 重いときは画質を下げる
+  if (started && frozen === null && now - startedAt > 3) { ftAcc += dt; ftN++; if (ftN >= 90) { if (ftAcc / ftN > 1 / 36 && ql < QL.length - 1) { ql++; resize(); furMeshes.forEach(m => setShells(m, Math.round(QL[ql].sh * m.userData.sh))); } ftAcc = 0; ftN = 0; } }
+}
+
+/* ===== 操作 ===== */
+function start(withSound) {
+  if (started) return;
+  if (!AC) audioInit();
+  if (AC) { AC.resume(); muted = !withSound; OUT.gain.value = muted ? 0 : 0.9; songT0 = AC.currentTime + 0.12; }
+  else { muted = true; songT0 = clock() + 0.12; }
+  nextStep = 0; started = true; startedAt = performance.now() / 1000; curLoop = 0; plan = makePlan(0); lastBt = 0; lastSeg = -1; totalLoops++; store.set('loops', totalLoops);
+  document.body.classList.remove('pre'); $('#start').classList.add('hide'); setTimeout(() => { $('#start').style.display = 'none'; }, 650);
+  soundUI(); loopLabel(); renderBook(); cv.focus({ preventScroll: true });
+}
+$('#go').addEventListener('click', () => start(true));
+$('#goMute').addEventListener('click', () => start(false));
+function soundUI() { $('#sLbl').textContent = muted ? '音なし' : '音あり'; $('#bSound').classList.toggle('off', muted); $('#bSound').setAttribute('aria-label', muted ? '音を出す' : '音を切る'); $('#sw1').style.display = $('#sw2').style.display = muted ? 'none' : ''; }
+$('#bSound').addEventListener('click', () => { if (!started) { start(true); return; } muted = !muted; if (AC) OUT.gain.setTargetAtTime(muted ? 0 : 0.9, AC.currentTime, 0.03); soundUI(); });
+function camUI() { $('#cLbl').textContent = man.on ? '自由カメラ' : '自動カメラ'; $('#bCam').classList.toggle('off', man.on); }
+$('#bCam').addEventListener('click', () => { man.on = !man.on; if (man.on) { const s = shot(lastBt); man.th = s.th; man.ph = s.ph; man.d = s.d; } camUI(); });
+function setPause(v) { if (!started) return; paused = v; if (AC) { if (v) AC.suspend(); else AC.resume(); }
+  $('#pLbl').textContent = v ? '再生' : '止める'; $('#bPause').setAttribute('aria-label', v ? '再生' : '一時停止'); $('#pIco').setAttribute('d', v ? 'M8 5l11 7-11 7z' : 'M7 5h3.5v14H7zM13.5 5H17v14h-3.5z'); }
+$('#bPause').addEventListener('click', () => setPause(!paused));
+const book = $('#book');
+$('#bBook').addEventListener('click', () => { renderBook(); book.classList.toggle('open'); });
+$('#bClose').addEventListener('click', () => book.classList.remove('open'));
+let autoPaused = false;
+document.addEventListener('visibilitychange', () => { if (!started) return; if (document.hidden && !paused) { autoPaused = true; setPause(true); } else if (!document.hidden && autoPaused) { autoPaused = false; setPause(false); } });
+// 手拍子
+function tapClap(x, y) {
+  if (!started || paused) return;
+  const t = clock() - songT0 - lat(), b = t / SPB, err = Math.abs(b - Math.round(b)) * SPB, bt = fr(t / SONG) * SONG / SPB;
+  if (AC && !muted) clap(AC.currentTime, 0.7);
+  let cls = 'm', txt = 'パチ';
+  if (err < 0.075) { cls = 'g'; txt = 'Great!'; } else if (err < 0.14) { cls = 'o'; txt = 'Good'; }
+  if (inDrop(bt) || (bt >= 16 && bt < 24) || (bt >= 88 && bt < 104)) nori = Math.min(1, nori + (cls === 'g' ? 0.05 : cls === 'o' ? 0.025 : 0));
+  popText(x, y, txt, cls);
+  const c = catCenter(); burst(c.x + rnd(-1.2, 1.2), c.y + rnd(-0.6, 1.4), c.z + rnd(-0.5, 0.8), cls === 'm' ? 5 : 12, 2, cls === 'g' ? [COL.gold, COL.white] : [COL.blue, COL.white], 0, 0.12, 0.9, 0.8);
+  if (cls === 'g') emit(c.x + rnd(-1.5, 1.5), 0.3, c.z + rnd(0, 1), 0, 0.9, 0, 1.6, 0.26, COL.blue, 1, 0);
+}
+const ptrs = new Map(); let downAt = null, dragged = false, pinch0 = 0;
+cv.addEventListener('pointerdown', ev => { cv.setPointerCapture(ev.pointerId); ptrs.set(ev.pointerId, { x: ev.clientX, y: ev.clientY }); downAt = { x: ev.clientX, y: ev.clientY, th: man.th, ph: man.ph }; dragged = false;
+  if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); } });
+cv.addEventListener('pointermove', ev => { if (!ptrs.has(ev.pointerId)) return; ptrs.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+  if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y); if (pinch0) { if (!man.on) { const s = shot(lastBt); Object.assign(man, { on: true, th: s.th, ph: s.ph, d: s.d }); camUI(); } man.d = clamp(man.d * pinch0 / d, 4, 20); pinch0 = d; } dragged = true; return; }
+  if (!downAt) return; const dx = ev.clientX - downAt.x, dy = ev.clientY - downAt.y;
+  if (!dragged && Math.hypot(dx, dy) > 8) { dragged = true; if (!man.on) { const s = shot(lastBt); Object.assign(man, { on: true, th: s.th, ph: s.ph, d: s.d }); camUI(); } downAt.th = man.th + dx * 0.006; downAt.ph = man.ph - dy * 0.004; }
+  if (dragged) { man.th = downAt.th - dx * 0.006; man.ph = clamp(downAt.ph + dy * 0.004, -0.1, 1.2); } });
+const endPtr = ev => { const was = ptrs.has(ev.pointerId); ptrs.delete(ev.pointerId); if (ptrs.size < 2) pinch0 = 0; if (was && !dragged && ptrs.size === 0 && ev.type === 'pointerup') tapClap(ev.clientX, ev.clientY); if (!ptrs.size) downAt = null; };
+cv.addEventListener('pointerup', endPtr); cv.addEventListener('pointercancel', endPtr);
+cv.addEventListener('wheel', ev => { ev.preventDefault(); if (!man.on) { const s = shot(lastBt); Object.assign(man, { on: true, th: s.th, ph: s.ph, d: s.d }); camUI(); } man.d = clamp(man.d * Math.exp(ev.deltaY * 0.001), 4, 20); }, { passive: false });
+addEventListener('keydown', ev => {
+  if (ev.target.closest && ev.target.closest('button')) { if (ev.code === 'Space') return; }
+  if (!started && ev.key === 'Enter') { start(true); return; }
+  if (ev.code === 'Space') { ev.preventDefault(); tapClap(innerWidth / 2 + rnd(-80, 80), innerHeight * 0.4 + rnd(-40, 40)); }
+  else if (ev.key === 'm' || ev.key === 'M') $('#bSound').click();
+  else if (ev.key === 'p' || ev.key === 'P') $('#bPause').click();
+  else if (ev.key === 'c' || ev.key === 'C') $('#bCam').click();
+  else if (ev.key === 'b' || ev.key === 'B') $('#bBook').click();
+  else if (ev.key === 'Escape') book.classList.remove('open');
+});
+addEventListener('resize', resize);
+resize(); frame();
+window.__urineko = { seek(sec) { if (!started) return; songT0 = clock() - lat() - sec; nextStep = Math.ceil((clock() - songT0) / STEP); lastBt = (sec % SONG) / SPB; }, state: () => ({ plan, nori, ql, curLoop }), setNori: v => { nori = v; }, start, freeze: v => { frozen = v; }, man, setQ: v => { ql = v; resize(); furMeshes.forEach(m => setShells(m, Math.round(QL[ql].sh * m.userData.sh))); } };
+})();
+</script>
+</body>
+</html>

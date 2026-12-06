@@ -131,7 +131,7 @@ for e in EARS:
     rad = e['r1'] * 0.8 * (1 - hgt) + e['r2'] * 0.4 * hgt
     ins = (hgt > 0.08) & (hgt < 0.97) & (np.abs(L[:, 0]) < rad * 0.98) & (L[:, 1] > -0.004)
     inner |= ins
-    tuft += ins * sstep(0.42, 0.12, hgt) * sstep(rad * 0.75, rad * 0.25, L[:, 0] * np.sign(e['base'][0]) * -1 + rad * 0.2)
+    tuft += ins * sstep(0.5, 0.12, hgt) * sstep(rad * 0.9, rad * 0.2, L[:, 0] * np.sign(e['base'][0]) * -1 + rad * 0.3)
     onear = (hgt > 0.12)
     ln = np.where(onear, 0.14, ln)
 mat[inner] = 1; dens[inner] = 0
@@ -168,12 +168,42 @@ for it in range(120):
     dd = body_sdf(q[None])[0]
     rr += np.clip(-dd + 0.001, 0.0, 0.04) * (dd < 0)
 print('neck radius', rr.min().round(3), rr.max().round(3))
-neckpts = NECK_C + dirs * (rr[:, None] + 0.045)
+neckpts = NECK_C + dirs * (rr[:, None] + 0.06)
 nk = neckpts
 dn = np.min(np.linalg.norm(verts[:, None, :] - nk[None], axis=-1), 1)
-ln *= 0.22 + 0.78 * sstep(0.04, 0.12, dn)
+ln *= 0.15 + 0.85 * sstep(0.05, 0.14, dn)
+# ---------- stripes ("uri" melon pattern): forehead, back/flanks, tail rings
+stripe = np.zeros(len(verts))
+phi = np.arctan2(Hl[:, 0], Hl[:, 2] + 0.22)
+fore = sstep(0.35, 0.8, np.cos(phi * 2 * np.pi / 0.30)) * sstep(0.03, 0.15, Hl[:, 2]) * sstep(0.85, 0.6, np.abs(phi)) \
+       * sstep(0.42, 0.2, Hl[:, 1]) * (np.linalg.norm(Hl, axis=1) < 0.62) * sstep(1.25, 1.6, ellr(Hl, EYE[0], EYE_R)) * sstep(1.25, 1.6, ellr(Hl, EYE[1], EYE_R))
+# ears and inner ear excluded
+fore *= ~inner
+stripe = np.maximum(stripe, fore * 0.85)
+th = np.arctan2(verts[:, 0] - 0.0, verts[:, 1] + 0.02)
+torso = sstep(0.5, 0.62, verts[:, 2]) * sstep(1.62, 1.48, verts[:, 2]) * (np.linalg.norm(Hl, axis=1) > 0.62) \
+        * sstep(0.5, 0.4, np.hypot(verts[:, 0], verts[:, 1] + 0.02))
+backs = sstep(0.3, 0.72, np.cos(th * 2 * np.pi / 0.42)) * sstep(1.9, 1.5, np.abs(th)) * torso
+stripe = np.maximum(stripe, backs * 0.8)
+# tail arc length
+seg_s = [0.0]
+for (p0, _), (p1, _) in zip(TAIL[:-1], TAIL[1:]): seg_s.append(seg_s[-1] + np.linalg.norm(p1 - p0))
+best = np.full(len(verts), 9.0); arc = np.zeros(len(verts))
+for k, ((p0, _), (p1, _)) in enumerate(zip(TAIL[:-1], TAIL[1:])):
+    d_ = p1 - p0; l2 = d_ @ d_; tt = np.clip((verts - p0) @ d_ / l2, 0, 1)
+    dist = np.linalg.norm(verts - (p0 + tt[:, None] * d_), axis=1)
+    m_ = dist < best; best[m_] = dist[m_]; arc[m_] = seg_s[k] + tt[m_] * np.sqrt(l2)
+ontail = (best < 0.2) & (arc > 0.12)
+rings = sstep(0.1, 0.6, np.cos(arc * 2 * np.pi / 0.24)) * ontail
+stripe = np.maximum(stripe, rings * 0.85)
+# thighs: a couple of soft bands
+for L_ in (LEG_S, LEG_U):
+    ax_ = L_['k'] - L_['h']; l_ = np.linalg.norm(ax_); tt = (verts - L_['h']) @ ax_ / l_ ** 2
+    near = np.linalg.norm(verts - (L_['h'] + np.clip(tt, 0, 1)[:, None] * ax_), axis=1) < 0.26
+    stripe = np.maximum(stripe, 0.6 * near * (tt > 0.15) * (tt < 0.95) * sstep(0.4, 0.8, np.cos(tt * 2 * np.pi / 0.42)))
+
 # per-face material by majority of vertices
 fm = np.max(mat[faces], axis=1)
 np.savez_compressed(os.path.join(HERE, 'body.npz'), verts=verts.astype(f32), faces=faces.astype(np.int32),
-                    fmat=fm.astype(np.int8), dens=dens.astype(f32), ln=np.clip(ln, 0, 1).astype(f32), tuft=np.clip(tuft, 0, 1).astype(f32), neck=neckpts.astype(f32))
+                    fmat=fm.astype(np.int8), dens=dens.astype(f32), ln=np.clip(ln, 0, 1).astype(f32), tuft=np.clip(tuft, 0, 1).astype(f32), neck=neckpts.astype(f32), stripe=stripe.astype(f32))
 print('done', round(time.time() - t0, 1), 's')

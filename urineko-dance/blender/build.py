@@ -46,10 +46,10 @@ def node_mat(name):
     return m, nt, nt.nodes, nt.links
 
 SKIN = mat('skin', (0.012, 0.01, 0.014), 0.6) if not CLAY else mat('clay', (0.32, 0.30, 0.33), 0.55)
-EAR_IN = mat('ear_in', (0.78, 0.36, 0.42), 0.55, sss=0.25)
+EAR_IN = mat('ear_in', (0.86, 0.48, 0.52), 0.55, sss=0.25)
 MOUTH_M = mat('mouth', (0.16, 0.015, 0.025), 0.45)
 PINK = mat('pad', (0.92, 0.42, 0.50), 0.45, sss=0.3, coat=0.15)
-NOSE_M = mat('nose', (0.88, 0.40, 0.47), 0.32, coat=0.4, sss=0.2)
+NOSE_M = mat('nose', (0.62, 0.34, 0.37), 0.35, coat=0.4, sss=0.2)
 TONGUE = mat('tongue', (0.93, 0.36, 0.44), 0.32, sss=0.3, coat=0.3)
 WHITE = mat('white', (0.95, 0.95, 0.96), 0.3, emit=(1, 1, 1), es=0.25)
 GOLD = mat('gold', (1.0, 0.70, 0.30), 0.22, metal=1.0)
@@ -66,20 +66,20 @@ def eye_mat():
         return ln.outputs['Value']
     r = comb(1, 0, 1, 0)
     ramp = N.new('ShaderNodeValToRGB'); L.new(r, ramp.inputs[0])
-    cr = ramp.color_ramp; cr.elements[0].position = 0.0; cr.elements[0].color = (1.0, 0.86, 0.32, 1)
+    cr = ramp.color_ramp; cr.elements[0].position = 0.0; cr.elements[0].color = (1.0, 0.86, 0.36, 1)
     cr.elements[1].position = 0.97; cr.elements[1].color = (0.0, 0.0, 0.0, 1)
-    for pos, c in ((0.42, (1.0, 0.62, 0.10)), (0.74, (0.62, 0.26, 0.03)), (0.88, (0.18, 0.06, 0.01))):
+    for pos, c in ((0.45, (0.98, 0.68, 0.15)), (0.76, (0.72, 0.38, 0.06)), (0.89, (0.24, 0.1, 0.02))):
         e = cr.elements.new(pos); e.color = (*c, 1)
     lid = N.new('ShaderNodeMapRange'); L.new(sp.outputs[2], lid.inputs[0]); lid.inputs[1].default_value = 0.2; lid.inputs[2].default_value = 0.95
     lid.inputs[3].default_value = 0.0; lid.inputs[4].default_value = 0.75
     mixl = N.new('ShaderNodeMix'); mixl.data_type = 'RGBA'; L.new(lid.outputs[0], mixl.inputs['Factor'])
     L.new(ramp.outputs[0], mixl.inputs['A']); mixl.inputs['B'].default_value = (0.12, 0.03, 0.0, 1)
-    pq = comb(1 / 0.24, 0.0, 1 / 0.70, -0.02)
+    pq = comb(1 / 0.42, 0.0, 1 / 0.84, -0.04)
     pm = N.new('ShaderNodeMapRange'); L.new(pq, pm.inputs[0]); pm.inputs[1].default_value = 1.0; pm.inputs[2].default_value = 0.88
     mix = N.new('ShaderNodeMix'); mix.data_type = 'RGBA'; L.new(pm.outputs[0], mix.inputs['Factor'])
     L.new(mixl.outputs['Result'], mix.inputs['A']); mix.inputs['B'].default_value = (0.005, 0.003, 0.002, 1)
-    h1 = comb(1 / 0.20, 0.33 / 0.20, 1 / 0.22, -0.40 / 0.22)
-    h2 = comb(1 / 0.09, -0.30 / 0.09, 1 / 0.09, 0.36 / 0.09)
+    h1 = comb(1 / 0.25, 0.30 / 0.25, 1 / 0.27, -0.36 / 0.27)
+    h2 = comb(1 / 0.11, -0.30 / 0.11, 1 / 0.11, 0.36 / 0.11)
     hm1 = N.new('ShaderNodeMapRange'); L.new(h1, hm1.inputs[0]); hm1.inputs[1].default_value = 1.0; hm1.inputs[2].default_value = 0.8
     hm2 = N.new('ShaderNodeMapRange'); L.new(h2, hm2.inputs[0]); hm2.inputs[1].default_value = 1.0; hm2.inputs[2].default_value = 0.75
     hx = N.new('ShaderNodeMath'); hx.operation = 'MAXIMUM'; L.new(hm1.outputs[0], hx.inputs[0]); L.new(hm2.outputs[0], hx.inputs[1])
@@ -87,14 +87,28 @@ def eye_mat():
     L.new(mix.outputs['Result'], mix2.inputs['A']); mix2.inputs['B'].default_value = (1, 1, 1, 1)
     em = N.new('ShaderNodeMix'); em.data_type = 'RGBA'; L.new(hx.outputs[0], em.inputs['Factor'])
     L.new(mix.outputs['Result'], em.inputs['A']); em.inputs['B'].default_value = (6, 6, 6, 1)
-    p = N.new('ShaderNodeBsdfPrincipled'); L.new(mix2.outputs['Result'], p.inputs['Base Color'])
-    p.inputs['Roughness'].default_value = 0.12; p.inputs['Coat Weight'].default_value = 1.0; p.inputs['Coat Roughness'].default_value = 0.03
-    L.new(em.outputs['Result'], p.inputs['Emission Color']); p.inputs['Emission Strength'].default_value = 0.55
+    # soft upper eyelid: a gentle dark arc over the top of the eye (friendlier look)
+    x2 = N.new('ShaderNodeMath'); x2.operation = 'MULTIPLY'; L.new(sp.outputs[0], x2.inputs[0]); L.new(sp.outputs[0], x2.inputs[1])
+    lz = N.new('ShaderNodeMath'); lz.operation = 'MULTIPLY_ADD'; L.new(x2.outputs[0], lz.inputs[0]); lz.inputs[1].default_value = 0.22; L.new(sp.outputs[2], lz.inputs[2])
+    lidm = N.new('ShaderNodeMapRange'); L.new(lz.outputs[0], lidm.inputs[0]); lidm.inputs[1].default_value = 0.65; lidm.inputs[2].default_value = 0.72
+    lidc = N.new('ShaderNodeMix'); lidc.data_type = 'RGBA'; L.new(lidm.outputs[0], lidc.inputs['Factor'])
+    L.new(mix2.outputs['Result'], lidc.inputs['A']); lidc.inputs['B'].default_value = (0.015, 0.011, 0.01, 1)
+    lide = N.new('ShaderNodeMix'); lide.data_type = 'RGBA'; L.new(lidm.outputs[0], lide.inputs['Factor'])
+    L.new(em.outputs['Result'], lide.inputs['A']); lide.inputs['B'].default_value = (0, 0, 0, 1)
+    p = N.new('ShaderNodeBsdfPrincipled'); L.new(lidc.outputs['Result'], p.inputs['Base Color'])
+    p.inputs['Roughness'].default_value = 0.25; p.inputs['Coat Weight'].default_value = 0.45; p.inputs['Coat Roughness'].default_value = 0.08
+    L.new(lide.outputs['Result'], p.inputs['Emission Color']); p.inputs['Emission Strength'].default_value = 0.32
     o = N.new('ShaderNodeOutputMaterial'); L.new(p.outputs[0], o.inputs[0])
     return m
 EYE_M = eye_mat()
 
-def fur_mat(name, color, rough=0.38):
+def stripe_color(N, L, base, stripe):
+    tc = N.new('ShaderNodeTexCoord'); sp = N.new('ShaderNodeSeparateXYZ'); L.new(tc.outputs['UV'], sp.inputs[0])
+    mx = N.new('ShaderNodeMix'); mx.data_type = 'RGBA'; L.new(sp.outputs[0], mx.inputs['Factor'])
+    mx.inputs['A'].default_value = (*base, 1); mx.inputs['B'].default_value = (*stripe, 1)
+    return mx.outputs['Result']
+
+def fur_mat(name, color, rough=0.38, stripe=None, tip=2.4):
     m, nt, N, L = node_mat(name)
     h = N.new('ShaderNodeBsdfHairPrincipled')
     try: h.parametrization = 'COLOR'
@@ -102,10 +116,22 @@ def fur_mat(name, color, rough=0.38):
     for k, v in (('Color', (*color, 1)), ('Roughness', rough), ('Radial Roughness', 0.6), ('Coat', 0.12), ('Random Roughness', 0.25)):
         try: h.inputs[k].default_value = v
         except Exception as e: print('hair input', k, e)
+    if stripe is not None:
+        c = stripe_color(N, L, color, stripe)
+        hi = N.new('ShaderNodeHairInfo')
+        pw = N.new('ShaderNodeMath'); pw.operation = 'POWER'; L.new(hi.outputs['Intercept'], pw.inputs[0]); pw.inputs[1].default_value = 1.8
+        fm = N.new('ShaderNodeMath'); fm.operation = 'MULTIPLY'; L.new(pw.outputs[0], fm.inputs[0]); fm.inputs[1].default_value = 0.5
+        hsv = N.new('ShaderNodeHueSaturation'); L.new(c, hsv.inputs['Color']); hsv.inputs['Value'].default_value = tip; hsv.inputs['Saturation'].default_value = 1.15
+        mt = N.new('ShaderNodeMix'); mt.data_type = 'RGBA'; L.new(fm.outputs[0], mt.inputs['Factor'])
+        L.new(c, mt.inputs['A']); L.new(hsv.outputs['Color'], mt.inputs['B'])
+        L.new(mt.outputs['Result'], h.inputs['Color'])
     o = N.new('ShaderNodeOutputMaterial'); L.new(h.outputs[0], o.inputs[0])
     return m
-FUR_M = fur_mat('fur', (0.022, 0.017, 0.022), 0.33)
-TUFT_M = fur_mat('tuft', (0.85, 0.84, 0.88), 0.3)
+FUR_M = fur_mat('fur', (0.017, 0.012, 0.010), 0.33, stripe=(0.085, 0.056, 0.04), tip=1.7)
+TUFT_M = fur_mat('tuft', (0.86, 0.76, 0.76), 0.3)
+_n = SKIN.node_tree.nodes; _l = SKIN.node_tree.links
+_sc = stripe_color(_n, _l, (0.012, 0.009, 0.008) if not CLAY else (0.32, 0.30, 0.33), (0.07, 0.045, 0.03) if not CLAY else (0.2, 0.12, 0.07))
+_l.new(_sc, _n.get('Principled BSDF').inputs['Base Color'])
 
 # ---------------------------------------------------------------- body
 D = np.load(os.path.join(HERE, 'body.npz'))
@@ -119,6 +145,9 @@ me.polygons.foreach_set('use_smooth', np.ones(len(fs), bool))
 me.update(); me.validate()
 body = bpy.data.objects.new('body', me); col.objects.link(body)
 for m_ in (SKIN, EAR_IN, MOUTH_M, FUR_M, TUFT_M): me.materials.append(m_)
+uvl = me.uv_layers.new(name='stripe')
+st_ = D['stripe'][fs.ravel()]
+uvl.data.foreach_set('uv', np.stack([st_, np.zeros_like(st_)], 1).ravel().astype(np.float32))
 for gname in ('dens', 'ln', 'tuft'):
     g = body.vertex_groups.new(name=gname); w = D[gname]
     for val in np.unique(np.round(w, 2)):
@@ -148,8 +177,8 @@ def hw(p): return head_world(np.asarray(p, float)[None])[0]
 for i, c in enumerate(EYE):
     s = 1 if c[0] > 0 else -1
     R = HEAD_R @ rot('z', s * EYE_YAW)
-    ellipsoid('eye%d' % i, EYE_M, hw(c + V(0, -0.004, 0)), R, tuple(HS * np.array((0.093, 0.036, 0.105))), 48)
-ellipsoid('nose', NOSE_M, hw(NOSE), HEAD_R @ rot('x', -12), tuple(HS * np.array((0.036, 0.02, 0.022))))
+    ellipsoid('eye%d' % i, EYE_M, hw(c + V(0, -0.004, 0)), R, tuple(HS * np.array((0.100, 0.028, 0.104))), 48)
+ellipsoid('nose', NOSE_M, hw(NOSE), HEAD_R @ rot('x', -12), tuple(HS * np.array((0.032, 0.018, 0.02))))
 ellipsoid('tongue', TONGUE, hw(MOUTH + V(0, 0.07, -0.062)), HEAD_R @ rot('x', 20), tuple(HS * np.array((0.06, 0.05, 0.022))))
 import bmesh
 for s in (-1, 1):
@@ -175,7 +204,7 @@ for c, hs, n, up in PADS:
 
 # necklace
 pts = D['neck'].astype(float)
-cu = bpy.data.curves.new('chain', 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = 0.011; cu.bevel_resolution = 3
+cu = bpy.data.curves.new('chain', 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = 0.012; cu.bevel_resolution = 3
 sp = cu.splines.new('POLY'); sp.points.add(len(pts) - 1)
 for i, p in enumerate(pts): sp.points[i].co = (*p, 1)
 sp.use_cyclic_u = True
@@ -189,26 +218,28 @@ def octa(name, m, c, cols, scale):
 front = np.argmin(pts[:, 1] + 0.0 * pts[:, 0])
 low = np.argmin(pts[:, 2])
 NC = len(pts)
-for k in (-3, -2, -1, 1, 2, 3):
-    i = (low + k * 13) % NC
-    p = pts[i]; tg = pts[(i + 1) % NC] - pts[i - 1]
+for k in (-2, -1, 1, 2):
+    i = (low + k * 16) % NC
+    p = pts[i]
     nrm = p - NECK_C; nrm[2] = 0; nrm /= np.linalg.norm(nrm)
-    R = frame(nrm, V(0, 0, 1))
-    octa('bead', GEM, p + nrm * 0.012, R, (0.022, 0.016, 0.026))
-    octa('beadg', GOLD, p + nrm * 0.006, R, (0.03, 0.01, 0.034))
+    octa('beadg', GOLD, p + nrm * 0.004, frame(nrm, V(0, 0, 1)), (0.016, 0.012, 0.016))
 p = pts[low]; nrm = p - NECK_C; nrm[2] = 0; nrm /= np.linalg.norm(nrm)
 R = frame(nrm, V(0, 0, 1))
 PC = p + nrm * 0.03 + V(0, 0, -0.105)
-octa('pend_gem', GEM, PC + nrm * 0.008, R, (0.058, 0.03, 0.082))
-# gold rhombus frame
-cu = bpy.data.curves.new('pframe', 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = 0.007
-sp = cu.splines.new('POLY'); sp.points.add(3); sp.use_cyclic_u = True
-for i, (dx, dz) in enumerate(((0, 0.092), (0.066, 0), (0, -0.092), (-0.066, 0))):
-    q = PC + R @ V(dx, 0, dz) + nrm * 0.004; sp.points[i].co = (*q, 1)
+STAR = [(0, 0.105), (0.024, 0.028), (0.074, 0), (0.024, -0.028), (0, -0.105), (-0.024, -0.028), (-0.074, 0), (-0.024, 0.028)]
+gm = bpy.data.meshes.new('pend_gem')
+gv = [(x * 0.86, 0, z * 0.86) for x, z in STAR] + [(0, 0.026, 0), (0, -0.012, 0)]
+gf = [(i, (i + 1) % 8, 8) for i in range(8)] + [((i + 1) % 8, i, 9) for i in range(8)]
+gm.from_pydata(gv, [], gf); gm.materials.append(GEM)
+go = bpy.data.objects.new('pend_gem', gm); col.objects.link(go); place(go, PC + nrm * 0.006, R, (1, 1, 1))
+# gold star frame
+cu = bpy.data.curves.new('pframe', 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = 0.0065
+sp = cu.splines.new('POLY'); sp.points.add(7); sp.use_cyclic_u = True
+for i, (dx, dz) in enumerate(STAR):
+    q = PC + R @ V(dx, 0, dz) + nrm * 0.008; sp.points[i].co = (*q, 1)
 o = bpy.data.objects.new('pframe', cu); col.objects.link(o); cu.materials.append(GOLD)
 # bail + little star charm
-octa('bail', GOLD, PC + R @ V(0, 0, 0.105), R, (0.012, 0.01, 0.018))
-octa('star', GOLD, PC + R @ V(0.012, 0, -0.125), R @ rot('y', 20), (0.018, 0.006, 0.026))
+octa('bail', GOLD, PC + R @ V(0, 0, 0.118), R, (0.012, 0.01, 0.018))
 
 # ---------------------------------------------------------------- fur
 if FUR:
@@ -304,7 +335,7 @@ def light(name, kind, loc, target, energy, color, size=1.0, spot=None):
     o = bpy.data.objects.new(name, ld); col.objects.link(o); o.location = loc
     d = Vector(target) - Vector(loc); o.rotation_euler = d.to_track_quat('-Z', 'Y').to_euler()
     return o
-light('key', 'AREA', (1.6, -3.8, 4.6), (0, 0, 1.5), 420, (1.0, 0.92, 0.9), 2.5)
+light('key', 'AREA', (1.6, -3.8, 4.6), (0, 0, 1.5), 440, (1.0, 0.9, 0.8), 2.5)
 light('top', 'SPOT', (0.1, 0.5, 6.5), (0, 0, 1.4), 3800, (1.0, 0.84, 0.66), 0.6, 34)
 light('rimL', 'AREA', (-3.2, 3.0, 3.2), (-0.2, 0, 1.5), 520, (0.6, 0.45, 0.95), 2.0)
 light('rimR', 'AREA', (3.3, 2.6, 2.8), (0.2, 0, 1.4), 480, (0.55, 0.58, 1.0), 2.0)
@@ -330,23 +361,41 @@ RINGM = emis_mat('ring', (0.36, 0.24, 1.0), 1.5, False)
 SPARK = emis_mat('spark', (1.0, 0.85, 0.6), 6.0, False)
 PAWG = emis_mat('pawglow', (0.35, 0.55, 1.0), 2.2, False)
 
+FLAME2, _nt, _N, _L = node_mat('flame2')
+_tc = _N.new('ShaderNodeTexCoord'); _sp = _N.new('ShaderNodeSeparateXYZ'); _L.new(_tc.outputs['Object'], _sp.inputs[0])
+_mx = _N.new('ShaderNodeMath'); _mx.operation = 'MULTIPLY'; _L.new(_sp.outputs[0], _mx.inputs[0]); _mx.inputs[1].default_value = 1 / 0.42
+_mz = _N.new('ShaderNodeMath'); _mz.operation = 'MULTIPLY_ADD'; _L.new(_sp.outputs[2], _mz.inputs[0]); _mz.inputs[1].default_value = 1 / 0.95; _mz.inputs[2].default_value = 0.1
+_cb = _N.new('ShaderNodeCombineXYZ'); _L.new(_mx.outputs[0], _cb.inputs[0]); _L.new(_mz.outputs[0], _cb.inputs[2])
+_ln = _N.new('ShaderNodeVectorMath'); _ln.operation = 'LENGTH'; _L.new(_cb.outputs[0], _ln.inputs[0])
+_rp = _N.new('ShaderNodeValToRGB'); _L.new(_ln.outputs['Value'], _rp.inputs[0])
+_rp.color_ramp.elements[0].color = (0.75, 0.9, 1.0, 1); _rp.color_ramp.elements[1].position = 1.0; _rp.color_ramp.elements[1].color = (0.08, 0.22, 1.0, 1)
+_e2 = _rp.color_ramp.elements.new(0.45); _e2.color = (0.28, 0.55, 1.0, 1)
+_em = _N.new('ShaderNodeEmission'); _L.new(_rp.outputs[0], _em.inputs[0]); _em.inputs[1].default_value = 2.4
+_al = _N.new('ShaderNodeMapRange'); _L.new(_ln.outputs['Value'], _al.inputs[0]); _al.inputs[1].default_value = 0.55; _al.inputs[2].default_value = 1.05
+_tr = _N.new('ShaderNodeBsdfTransparent'); _ms = _N.new('ShaderNodeMixShader')
+_L.new(_al.outputs[0], _ms.inputs[0]); _L.new(_em.outputs[0], _ms.inputs[1]); _L.new(_tr.outputs[0], _ms.inputs[2])
+_o = _N.new('ShaderNodeOutputMaterial'); _L.new(_ms.outputs[0], _o.inputs[0])
+
 def flame(c, size, lean):
-    me_ = bpy.data.meshes.new('flame'); b = bmesh.new()
-    bmesh.ops.create_uvsphere(b, u_segments=32, v_segments=20, radius=1.0)
-    for v in b.verts:
-        z = v.co.z
-        if z > 0:
-            k = z ** 1.6
-            v.co.x *= (1 - 0.82 * k); v.co.y *= (1 - 0.82 * k)
-            v.co.z = z * 2.1
-            v.co.x += lean * k * k * 0.9
-    for f in b.faces: f.smooth = True
-    b.to_mesh(me_); b.free(); me_.materials.append(FLAME)
-    o = bpy.data.objects.new('flame', me_); col.objects.link(o); o.location = c; o.scale = (size, size * 0.6, size)
-    # inner bright core
-    o2 = o.copy(); o2.data = o.data; col.objects.link(o2); o2.scale = (size * 0.55, size * 0.35, size * 0.55); o2.location = (c[0], c[1] - 0.01, c[2] - size * 0.15)
-flame((-0.98, -0.2, 2.38), 0.11, 1.3)
-flame((1.02, -0.15, 1.58), 0.12, -1.3)
+    zs = np.linspace(-0.44, 1.2, 60)
+    def cen(z): return lean * 0.28 * np.sin(z * 2.6) * np.clip(z, 0, None) ** 1.2
+    def wid(z): return np.where(z < 0, 0.42 * np.sqrt(np.clip(1 - (z / 0.44) ** 2, 0, 1)), 0.42 * np.clip(1 - z / 1.2, 0, 1) ** 1.5)
+    right = [(cen(z) + wid(z), 0, z) for z in zs]; left = [(cen(z) - wid(z), 0, z) for z in zs[::-1]]
+    v = [(0, 0, -0.05)] + right + left
+    n = len(v) - 1
+    f = [(0, 1 + k, 1 + (k + 1) % n) for k in range(n)]
+    me_ = bpy.data.meshes.new('flame'); me_.from_pydata(v, [], f); me_.materials.append(FLAME2)
+    o = bpy.data.objects.new('flame', me_); col.objects.link(o); o.location = c; o.scale = (size, size, size)
+    d = Vector(cam_loc_hint) - Vector(c); d.z = 0
+    o.rotation_euler = (0, 0, math.atan2(d.x, -d.y))
+cam_loc_hint = (0.25, -7.4, 1.62)
+
+def flame_cluster(c, size, lean):
+    sg = 1 if lean > 0 else -1
+    flame(c, size, lean)
+    flame((c[0] - sg * size * 0.34, c[1] + 0.02, c[2] - size * 0.12), size * 0.62, lean * 1.6)
+flame_cluster((-0.98, -0.2, 2.30), 0.19, 1.0)
+flame_cluster((1.02, -0.15, 1.50), 0.2, -1.0)
 
 def ring(rad, tilt, yaw, start, arc, w=0.009, zc=1.25):
     me_ = bpy.data.meshes.new('ring'); b = bmesh.new()

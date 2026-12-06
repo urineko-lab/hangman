@@ -17,14 +17,14 @@ SKULL = V(0.44, 0.39, 0.35)
 CHEEK = [(V(s * 0.25, -0.17, -0.12), V(0.21, 0.20, 0.17)) for s in (-1, 1)]
 MUZZLE = (V(0, -0.29, -0.13), V(0.13, 0.11, 0.09))
 CHIN = (V(0, -0.20, -0.24), V(0.16, 0.14, 0.10))
-EYE = [V(s * 0.19, -0.33, 0.035) for s in (-1, 1)]      # socket centres
-EYE_R = V(0.094, 0.055, 0.106)
-EYE_YAW = 17                                               # eyes turn outward a bit
+EYE = [V(s * 0.185, -0.335, 0.025) for s in (-1, 1)]      # socket centres
+EYE_R = V(0.102, 0.055, 0.106)
+EYE_YAW = 7                                               # eyes turn outward a bit
 NOSE = V(0, -0.418, -0.075)
 MOUTH = V(0, -0.40, -0.158)
 MOUTH_R = V(0.082, 0.09, 0.105)
 MOUTH_TOP = -0.166
-EARS = [dict(base=V(s * 0.26, 0.06, 0.22), tip=V(s * 0.42, 0.08, 0.57), r1=0.19, r2=0.035, flat=0.30)
+EARS = [dict(base=V(s * 0.26, 0.06, 0.21), tip=V(s * 0.41, 0.08, 0.52), r1=0.205, r2=0.068, flat=0.30)
         for s in (-1, 1)]
 
 # ---- body (world)
